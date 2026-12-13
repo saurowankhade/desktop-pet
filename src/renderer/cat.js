@@ -1,0 +1,434 @@
+import { playHappyMeow, playTimerAlert, setMuted } from './sound.js';
+import { ANIMATION_STATES as STATES } from './breeds.js';
+
+const canvas = document.getElementById('cat-canvas');
+const ctx = canvas.getContext('2d');
+const catContainer = document.getElementById('cat-container');
+const particlesEl = document.getElementById('particles');
+
+const speechBubble = document.getElementById('speech-bubble');
+const speechText = document.getElementById('speech-text');
+const speechClose = document.getElementById('speech-close');
+
+const timerPopover = document.getElementById('timer-popover');
+const timerClose = document.getElementById('timer-close');
+const timerMinutes = document.getElementById('timer-minutes');
+const timerSeconds = document.getElementById('timer-seconds');
+const timerMessage = document.getElementById('timer-message');
+const timerRepeat = document.getElementById('timer-repeat');
+const timerStartBtn = document.getElementById('timer-start');
+const timerCancelBtn = document.getElementById('timer-cancel');
+const timerCountdown = document.getElementById('timer-countdown');
+
+const quietPopover = document.getElementById('quiet-popover');
+const quietClose = document.getElementById('quiet-close');
+const quietMinutes = document.getElementById('quiet-minutes');
+const quietStartBtn = document.getElementById('quiet-start');
+const quietWakeBtn = document.getElementById('quiet-wake');
+const quietCountdown = document.getElementById('quiet-countdown');
+const quietChips = Array.from(document.querySelectorAll('.quiet-chip'));
+
+let atlasData = null;
+let atlasImg = null;
+let renderStarted = false;
+let currentBreedId = 'mochi';
+let currentState = 'idle';
+let frameIndex = 0;
+let lastFrameTime = 0;
+let stateRevertTimer = null;
+let idleTimeout = null;
+let timerInterval = null;
+let remainingSeconds = 0;
+let configuredSeconds = 0;
+let quietNapActive = false;
+let quietInterval = null;
+let quietRemainingSec = 0;
+let teaseMode = false;
+let facingLeft = false;
+let isDragging = false;
+let didDrag = false;
+let lastX = 0;
+let lastY = 0;
+
+async function loadAtlas(breedId = currentBreedId) {
+  currentBreedId = breedId;
+  const res = await fetch(`./assets/cats/${breedId}/atlas.json`);
+  const data = await res.json();
+  const img = new Image();
+  img.src = `./assets/cats/${breedId}/atlas.png`;
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+  });
+  atlasData = data;
+  atlasImg = img;
+  if (!renderStarted) {
+    renderStarted = true;
+    requestAnimationFrame(renderLoop);
+  }
+}
+
+function renderLoop(timestamp) {
+  if (!atlasData || !atlasImg) return;
+  const def = STATES[currentState] || STATES.idle;
+  const interval = 1000 / def.fps;
+
+  if (timestamp - lastFrameTime >= interval) {
+    lastFrameTime = timestamp;
+    frameIndex = (frameIndex + 1) % def.frames.length;
+  }
+
+  const frameName = def.frames[frameIndex % def.frames.length];
+  const rect = atlasData.frames[frameName];
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (rect) {
+    ctx.save();
+    // Side-profile states (walk, pounce, stretch, jump, eat) flip horizontally when moving left
+    const isDirectional = ['walk', 'pounce', 'stretch', 'jump', 'eat'].includes(currentState);
+    if (isDirectional && facingLeft) {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(
+      atlasImg,
+      rect.x,
+      rect.y,
+      rect.w,
+      rect.h,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+    ctx.restore();
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+function setState(state, durationMs = 0) {
+  if (!STATES[state]) state = 'idle';
+  clearTimeout(stateRevertTimer);
+
+  if (currentState !== state) {
+    currentState = state;
+    frameIndex = 0;
+    lastFrameTime = performance.now();
+  }
+
+  catContainer.classList.toggle('airborne', state === 'drag' || state === 'jump');
+  window.electronAPI?.setRoamFlags({ catState: state });
+
+  if (durationMs > 0) {
+    stateRevertTimer = setTimeout(() => {
+      if (currentState === state) setState('idle');
+    }, durationMs);
+  }
+}
+
+function spawnParticle(symbol) {
+  const el = document.createElement('span');
+  el.className = 'particle';
+  el.textContent = symbol;
+  el.style.left = `${30 + Math.random() * 55}px`;
+  particlesEl.appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
+
+function resetIdleTimer() {
+  clearTimeout(idleTimeout);
+  idleTimeout = setTimeout(() => {
+    if (currentState === 'idle' && !teaseMode && !isDragging) {
+      setState('sleep');
+      spawnParticle('💤');
+    }
+  }, 45000);
+}
+
+// Dragging & Happy Click
+catContainer.addEventListener('mousedown', (e) => {
+  if (e.button !== 0 || quietNapActive) return;
+  isDragging = true;
+  didDrag = false;
+  lastX = e.screenX;
+  lastY = e.screenY;
+  window.electronAPI?.setRoamFlags({ isDragging: true });
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (!isDragging) return;
+  const dx = e.screenX - lastX;
+  const dy = e.screenY - lastY;
+  if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+    if (!didDrag) {
+      didDrag = true;
+      setState('drag');
+    }
+    window.electronAPI?.moveWindow(dx, dy);
+    lastX = e.screenX;
+    lastY = e.screenY;
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  if (!isDragging) return;
+  isDragging = false;
+  window.electronAPI?.setRoamFlags({ isDragging: false });
+  if (didDrag) {
+    setState('idle');
+    resetIdleTimer();
+  } else {
+    // Happy click interaction!
+    playHappyMeow();
+    setState('happy', 1400);
+    spawnParticle('❤️');
+    spawnParticle('✨');
+    resetIdleTimer();
+  }
+});
+
+// Right-click context menu
+catContainer.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  window.electronAPI?.showContextMenu();
+});
+
+// Speech bubble
+function showSpeech(text) {
+  speechText.textContent = text;
+  speechBubble.classList.remove('hidden');
+}
+
+speechClose.addEventListener('click', () => {
+  speechBubble.classList.add('hidden');
+  if (currentState === 'alert') {
+    setState(quietNapActive ? 'sleep' : 'idle');
+  }
+});
+
+// Reminder Timer Logic
+function formatTime(totalSec) {
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerCancelBtn.classList.add('hidden');
+  timerCountdown.classList.add('hidden');
+  timerStartBtn.textContent = 'Start';
+}
+
+timerClose.addEventListener('click', () => {
+  timerPopover.classList.add('hidden');
+  window.electronAPI?.setRoamFlags({ pausedByUI: false });
+});
+
+timerCancelBtn.addEventListener('click', stopTimer);
+
+timerStartBtn.addEventListener('click', () => {
+  const mins = Math.max(0, parseInt(timerMinutes.value || '0', 10));
+  const secs = Math.max(0, parseInt(timerSeconds.value || '0', 10));
+  configuredSeconds = mins * 60 + secs;
+  remainingSeconds = configuredSeconds;
+  if (remainingSeconds <= 0) return;
+
+  clearInterval(timerInterval);
+  timerCountdown.textContent = formatTime(remainingSeconds);
+  timerCountdown.classList.remove('hidden');
+  timerCancelBtn.classList.remove('hidden');
+  timerStartBtn.textContent = 'Restart';
+
+  timerInterval = setInterval(() => {
+    remainingSeconds -= 1;
+    timerCountdown.textContent = formatTime(Math.max(0, remainingSeconds));
+
+    if (remainingSeconds <= 0) {
+      const msg = timerMessage.value || 'Take a break! 🐾';
+      timerPopover.classList.add('hidden');
+      window.electronAPI?.setRoamFlags({ pausedByUI: false });
+      window.electronAPI?.triggerTimerAlert();
+      setState('alert');
+      showSpeech(`🐾 Meow! ${msg}`);
+      playTimerAlert();
+
+      if (timerRepeat.checked && configuredSeconds > 0) {
+        remainingSeconds = configuredSeconds;
+        timerCountdown.textContent = formatTime(remainingSeconds);
+      } else {
+        stopTimer();
+      }
+    }
+  }, 1000);
+});
+
+// Quiet Nap (Focus / Do Not Disturb) Logic
+function endQuietNap() {
+  clearInterval(quietInterval);
+  quietInterval = null;
+  quietRemainingSec = 0;
+  quietNapActive = false;
+  catContainer.classList.remove('quiet-locked');
+  quietWakeBtn.classList.add('hidden');
+  quietCountdown.classList.add('hidden');
+  quietStartBtn.textContent = 'Sleep Quietly';
+  window.electronAPI?.setRoamFlags({ quietNapUntil: 0, pausedByUI: false });
+  if (currentState === 'sleep') {
+    setState('idle');
+    resetIdleTimer();
+  }
+}
+
+function startQuietNap(minutes) {
+  const secs = Math.max(60, Math.round(minutes * 60));
+  clearInterval(quietInterval);
+  quietNapActive = true;
+  quietRemainingSec = secs;
+  catContainer.classList.add('quiet-locked');
+  quietPopover.classList.add('hidden');
+  quietWakeBtn.classList.remove('hidden');
+  quietCountdown.classList.remove('hidden');
+  quietCountdown.textContent = formatTime(quietRemainingSec);
+  quietStartBtn.textContent = 'Update';
+
+  window.electronAPI?.setRoamFlags({
+    quietNapUntil: Date.now() + secs * 1000,
+    pausedByUI: false,
+  });
+  setState('sleep');
+  spawnParticle('💤');
+
+  quietInterval = setInterval(() => {
+    quietRemainingSec -= 1;
+    quietCountdown.textContent = formatTime(Math.max(0, quietRemainingSec));
+    if (quietRemainingSec <= 0) {
+      endQuietNap();
+    }
+  }, 1000);
+}
+
+quietChips.forEach((chip) => {
+  chip.addEventListener('click', () => {
+    quietChips.forEach((c) => c.classList.toggle('active', c === chip));
+    quietMinutes.value = chip.dataset.mins;
+  });
+});
+
+quietMinutes.addEventListener('input', () => {
+  const val = quietMinutes.value;
+  quietChips.forEach((c) => c.classList.toggle('active', c.dataset.mins === val));
+});
+
+quietClose.addEventListener('click', () => {
+  quietPopover.classList.add('hidden');
+  window.electronAPI?.setRoamFlags({ pausedByUI: false });
+});
+
+quietStartBtn.addEventListener('click', () => {
+  const mins = Math.max(1, parseInt(quietMinutes.value || '30', 10));
+  startQuietNap(mins);
+});
+
+quietWakeBtn.addEventListener('click', () => {
+  quietPopover.classList.add('hidden');
+  endQuietNap();
+});
+
+// IPC listeners from Main process
+window.electronAPI?.onOpenTimer(() => {
+  quietPopover.classList.add('hidden');
+  timerPopover.classList.remove('hidden');
+  window.electronAPI?.setRoamFlags({ pausedByUI: true });
+  if (!quietNapActive) setState('idle');
+});
+
+window.electronAPI?.onOpenQuiet(() => {
+  timerPopover.classList.add('hidden');
+  quietPopover.classList.remove('hidden');
+  window.electronAPI?.setRoamFlags({ pausedByUI: true });
+});
+
+window.electronAPI?.onWakeCat(() => {
+  quietPopover.classList.add('hidden');
+  endQuietNap();
+});
+
+window.electronAPI?.onCatAction((action) => {
+  if (quietNapActive) return;
+  resetIdleTimer();
+  if (action === 'eat') {
+    setState('eat', 2400);
+    spawnParticle('🐟');
+    playHappyMeow();
+  } else if (action === 'sleep') {
+    setState('sleep');
+    spawnParticle('💤');
+  } else if (action === 'knead') {
+    setState('knead', 2200);
+    playHappyMeow();
+  } else if (['stretch', 'groom', 'roll', 'jump'].includes(action)) {
+    setState(action, 2200);
+  }
+});
+
+window.electronAPI?.onToggleMute?.((isMuted) => {
+  setMuted(isMuted);
+});
+
+window.electronAPI?.onToggleTease((enabled) => {
+  teaseMode = enabled;
+  window.electronAPI?.setRoamFlags({ teaseMode: enabled });
+  if (enabled && currentState === 'sleep' && !quietNapActive) {
+    setState('idle');
+  }
+});
+
+window.electronAPI?.onRoamUpdate(({ state, facingLeft: isLeft }) => {
+  if (quietNapActive) return;
+  facingLeft = isLeft;
+  if (state === 'idle' && (currentState === 'walk' || currentState === 'pounce')) {
+    const behaviors = ['idle', 'idle', 'stretch', 'groom', 'roll', 'knead', 'jump'];
+    const pick = behaviors[Math.floor(Math.random() * behaviors.length)];
+    if (pick !== 'idle') {
+      setState(pick, 2200);
+      return;
+    }
+  }
+  if (currentState !== state) {
+    currentState = state;
+    frameIndex = 0;
+    lastFrameTime = performance.now();
+    catContainer.classList.toggle('airborne', state === 'drag' || state === 'jump');
+  }
+});
+
+let typingTimeout = null;
+window.electronAPI?.onUserTyping(() => {
+  if (quietNapActive || currentState === 'sleep') return;
+  if (isDragging || currentState === 'alert' || currentState === 'eat') return;
+  resetIdleTimer();
+  if (currentState !== 'type') {
+    setState('type');
+  }
+  clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(() => {
+    if (currentState === 'type') setState('idle');
+  }, 900);
+});
+
+window.electronAPI?.onBreedChanged?.(async (breedId) => {
+  await loadAtlas(breedId);
+  setState('happy', 1400);
+  spawnParticle('❤️');
+});
+
+async function bootstrap() {
+  const saved = await window.electronAPI?.getSelectedBreed?.();
+  await loadAtlas(saved || 'mochi');
+  resetIdleTimer();
+}
+
+bootstrap();

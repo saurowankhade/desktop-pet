@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build & export outputs (electron-builder)
+dist/
+out/
+build/
+*.dmg
+*.zip
+*.exe
+*.AppImage
+*.blockmap
+
+# macOS & Windows OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+.env
+.env.local
+
+# IDE / Editor
+.vscode/
+.idea/

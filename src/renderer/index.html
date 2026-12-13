@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desktop Cat</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Speech Bubble for Timer Alerts / Status -->
+    <div id="speech-bubble" class="hidden">
+      <span id="speech-text">Time's up!</span>
+      <button id="speech-close" title="Dismiss">×</button>
+    </div>
+
+    <!-- Floating Timer Popover -->
+    <div id="timer-popover" class="hidden">
+      <div class="timer-header">
+        <span>⏰ Reminder Timer</span>
+        <button id="timer-close">×</button>
+      </div>
+      <div class="timer-inputs">
+        <label>
+          Min
+          <input type="number" id="timer-minutes" min="0" max="180" value="5" />
+        </label>
+        <label>
+          Sec
+          <input type="number" id="timer-seconds" min="0" max="59" value="0" />
+        </label>
+      </div>
+      <select id="timer-message">
+        <option value="Take a break! 🐾">Take a break! 🐾</option>
+        <option value="Drink water! 💧">Drink water! 💧</option>
+        <option value="Dinner time! 🍽️">Dinner time! 🍽️</option>
+        <option value="Stretch your paws! 🧘">Stretch your paws! 🧘</option>
+        <option value="Quick eye rest! 👀">Quick eye rest! 👀</option>
+      </select>
+      <label class="timer-repeat">
+        <input type="checkbox" id="timer-repeat" />
+        <span>🔁 Repeat every time</span>
+      </label>
+      <div class="timer-actions">
+        <button id="timer-start">Start</button>
+        <button id="timer-cancel" class="secondary hidden">Cancel</button>
+      </div>
+      <div id="timer-countdown" class="hidden">05:00</div>
+    </div>
+
+    <!-- Floating Quiet Nap (Focus Mode) Popover -->
+    <div id="quiet-popover" class="hidden">
+      <div class="timer-header">
+        <span>😴 Quiet Nap (No Disturb)</span>
+        <button id="quiet-close">×</button>
+      </div>
+      <p class="quiet-desc">Stays asleep, still &amp; ignores typing:</p>
+      <div class="quiet-presets">
+        <button type="button" class="quiet-chip" data-mins="15">15m</button>
+        <button type="button" class="quiet-chip active" data-mins="30">30m</button>
+        <button type="button" class="quiet-chip" data-mins="60">1h</button>
+        <button type="button" class="quiet-chip" data-mins="120">2h</button>
+      </div>
+      <div class="timer-inputs">
+        <label>
+          Minutes
+          <input type="number" id="quiet-minutes" min="1" max="480" value="30" />
+        </label>
+      </div>
+      <div class="timer-actions">
+        <button id="quiet-start">Sleep Quietly</button>
+        <button id="quiet-wake" class="secondary hidden">Wake Up</button>
+      </div>
+      <div id="quiet-countdown" class="hidden">30:00</div>
+    </div>
+
+    <!-- Floating Particles (Hearts / Zzz) -->
+    <div id="particles"></div>
+
+    <!-- Sprite-Atlas Canvas Cat -->
+    <div id="cat-container" title="Click me! Drag to move. Right-click for menu.">
+      <div id="ground-shadow"></div>
+      <canvas id="cat-canvas" width="440" height="440"></canvas>
+    </div>
+  </div>
+
+  <script type="module" src="cat.js"></script>
+</body>
+</html>
