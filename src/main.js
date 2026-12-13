@@ -29,25 +29,43 @@ function getSettingsPath() {
   return path.join(app.getPath('userData'), 'cat-settings.json');
 }
 
-function loadSelectedBreed() {
+function loadSettings() {
+  const defaults = { breed: 'mochi', openAtLogin: true };
   try {
     const raw = fs.readFileSync(getSettingsPath(), 'utf8');
     const parsed = JSON.parse(raw);
     const pet = catalog.pets.find((p) => p.id === parsed.breed);
-    if (pet && isPetReady(pet)) {
-      return pet.id;
-    }
+    return {
+      breed: pet && isPetReady(pet) ? pet.id : 'mochi',
+      openAtLogin: typeof parsed.openAtLogin === 'boolean' ? parsed.openAtLogin : true,
+    };
   } catch {
-    // default
+    return defaults;
   }
-  return 'mochi';
 }
 
-function saveSelectedBreed(breed) {
+function saveSettings(partial) {
+  const next = { ...loadSettings(), ...partial };
   try {
-    fs.writeFileSync(getSettingsPath(), JSON.stringify({ breed }, null, 2));
+    fs.writeFileSync(getSettingsPath(), JSON.stringify(next, null, 2));
   } catch {
     // ignore write error
+  }
+  return next;
+}
+
+function loadSelectedBreed() {
+  return loadSettings().breed;
+}
+
+function applyLoginItemSetting(enabled) {
+  saveSettings({ openAtLogin: Boolean(enabled) });
+  if (app.isPackaged) {
+    try {
+      app.setLoginItemSettings({ openAtLogin: Boolean(enabled) });
+    } catch {
+      // ignore OS login item error
+    }
   }
 }
 let roamState = {
@@ -218,11 +236,9 @@ function openPickerWindow() {
   });
 }
 
-function createTray() {
-  const icon = nativeImage.createFromDataURL(TRAY_ICON_BASE64);
-  tray = new Tray(icon);
-  tray.setToolTip('Desktop Pet');
-
+function refreshTrayMenu() {
+  if (!tray) return;
+  const settings = loadSettings();
   const contextMenu = Menu.buildFromTemplate([
     {
       label: '🐾 Choose Pet (Cat / Dog / Fish / Bird)...',
@@ -261,7 +277,7 @@ function createTray() {
     {
       label: 'Toggle Tease Mode (Chase Cursor)',
       type: 'checkbox',
-      checked: false,
+      checked: roamState.teaseMode,
       click: (menuItem) => {
         roamState.teaseMode = menuItem.checked;
         if (mainWindow) mainWindow.webContents.send('toggle-tease', menuItem.checked);
@@ -270,10 +286,18 @@ function createTray() {
     {
       label: 'Mute Cat Sounds',
       type: 'checkbox',
-      checked: false,
+      checked: roamState.muted,
       click: (menuItem) => {
         roamState.muted = menuItem.checked;
         if (mainWindow) mainWindow.webContents.send('toggle-mute', menuItem.checked);
+      },
+    },
+    {
+      label: '🚀 Start on Login',
+      type: 'checkbox',
+      checked: settings.openAtLogin,
+      click: (menuItem) => {
+        applyLoginItemSetting(menuItem.checked);
       },
     },
     { type: 'separator' },
@@ -306,14 +330,22 @@ function createTray() {
   ]);
 
   tray.setContextMenu(contextMenu);
+}
+
+function createTray() {
+  const icon = nativeImage.createFromDataURL(TRAY_ICON_BASE64);
+  tray = new Tray(icon);
+  tray.setToolTip('Desktop Pet');
+  refreshTrayMenu();
   tray.on('click', () => {
     if (mainWindow) mainWindow.show();
   });
 }
 
 app.whenReady().then(() => {
-  const activeId = loadSelectedBreed();
-  roamState.category = getPetById(activeId).category;
+  const settings = loadSettings();
+  applyLoginItemSetting(settings.openAtLogin);
+  roamState.category = getPetById(settings.breed).category;
   createWindow();
   createTray();
 
@@ -390,7 +422,7 @@ ipcMain.handle('get-available-pets', () => {
 ipcMain.on('select-breed', (_event, breedId) => {
   const pet = catalog.pets.find((p) => p.id === breedId);
   if (!pet || !isPetReady(pet)) return;
-  saveSelectedBreed(breedId);
+  saveSettings({ breed: breedId });
   roamState.category = pet.category;
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('breed-changed', breedId);
@@ -471,6 +503,16 @@ ipcMain.on('show-context-menu', (event) => {
       click: (item) => {
         roamState.muted = item.checked;
         event.sender.send('toggle-mute', item.checked);
+        refreshTrayMenu();
+      },
+    },
+    {
+      label: '🚀 Start on Login',
+      type: 'checkbox',
+      checked: loadSettings().openAtLogin,
+      click: (item) => {
+        applyLoginItemSetting(item.checked);
+        refreshTrayMenu();
       },
     },
     ...(process.platform === 'darwin' && !systemPreferences.isTrustedAccessibilityClient(false)
