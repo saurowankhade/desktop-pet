@@ -84,9 +84,8 @@ let roamState = {
   facingLeft: false,
 };
 
-// 16x16 simple cat-face PNG (base64) for the system tray icon
-const TRAY_ICON_BASE64 =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWUlEQVQ4T2NkoBAwUqifAW8Am8G4DEAZxMDA8J+BgYGRkZGBhYGB4T8DAwMjIyMDCwMDw38GBgZGRkYGFgYGhv8MDAyMjIwMLAwMDP8ZGBgYGRkZWBgYGAZDAwAj4hIRc+3mRwAAAABJRU5ErkJggg==';
+const APP_LOGO_PATH = path.join(__dirname, 'renderer', 'assets', 'logo.png');
+const TRAY_ICON_PATH = path.join(__dirname, 'renderer', 'assets', 'tray-icon.png');
 
 function createWindow() {
   const primaryDisplay = screen.getPrimaryDisplay();
@@ -105,6 +104,8 @@ function createWindow() {
     height: winHeight,
     x: startX,
     y: startY,
+    title: 'Desktop Pet',
+    icon: APP_LOGO_PATH,
     transparent: true,
     frame: false,
     alwaysOnTop: true,
@@ -222,7 +223,8 @@ function openPickerWindow() {
     height: 500,
     resizable: false,
     frame: false,
-    title: 'Choose Your Desktop Pet',
+    title: 'Desktop Pet',
+    icon: APP_LOGO_PATH,
     backgroundColor: '#faf6f0',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -269,7 +271,7 @@ function refreshTrayMenu() {
       },
     },
     {
-      label: 'Feed Cat 🐟',
+      label: 'Feed Pet',
       click: () => {
         if (mainWindow) mainWindow.webContents.send('cat-action', 'eat');
       },
@@ -284,7 +286,7 @@ function refreshTrayMenu() {
       },
     },
     {
-      label: 'Mute Cat Sounds',
+      label: 'Mute Pet Sounds',
       type: 'checkbox',
       checked: roamState.muted,
       click: (menuItem) => {
@@ -324,7 +326,7 @@ function refreshTrayMenu() {
         ]
       : []),
     {
-      label: 'Quit Desktop Cat',
+      label: 'Quit Desktop Pet',
       click: () => app.quit(),
     },
   ]);
@@ -333,7 +335,7 @@ function refreshTrayMenu() {
 }
 
 function createTray() {
-  const icon = nativeImage.createFromDataURL(TRAY_ICON_BASE64);
+  const icon = nativeImage.createFromPath(TRAY_ICON_PATH).resize({ width: 18, height: 18 });
   tray = new Tray(icon);
   tray.setToolTip('Desktop Pet');
   refreshTrayMenu();
@@ -343,6 +345,7 @@ function createTray() {
 }
 
 app.whenReady().then(() => {
+  app.setName('Desktop Pet');
   const settings = loadSettings();
   applyLoginItemSetting(settings.openAtLogin);
   roamState.category = getPetById(settings.breed).category;

@@ -4,7 +4,6 @@ node_modules/
 # Build & export outputs (electron-builder)
 dist/
 out/
-build/
 *.dmg
 *.zip
 *.exe
