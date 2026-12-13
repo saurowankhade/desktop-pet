@@ -33,14 +33,12 @@
     "mac": {
       "category": "public.app-category.lifestyle",
       "target": [
-        "dmg",
-        "zip"
+        "dmg"
       ]
     },
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ]
     }
   },

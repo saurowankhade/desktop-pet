@@ -2,6 +2,11 @@ name: Build Desktop Pet (Windows & macOS)
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'GitHub Release tag for direct .dmg / .exe downloads'
+        required: true
+        default: 'latest'
   push:
     tags:
       - 'v*'
@@ -37,27 +42,38 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build ${{ matrix.platform }} installers
+      - name: Build ${{ matrix.platform }} installer
         run: ${{ matrix.build_cmd }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload build artifacts
+      - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: desktop-pet-${{ matrix.platform }}
           path: |
             dist/*.exe
             dist/*.dmg
-            dist/*.zip
           if-no-files-found: error
 
-      - name: Attach installers to GitHub Release (on tag push)
-        if: startsWith(github.ref, 'refs/tags/v')
+  release:
+    name: Publish Direct Installers to Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Publish GitHub Release (.exe & .dmg)
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }}
+          name: Desktop Pet (${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }})
+          make_latest: true
           files: |
-            dist/*.exe
-            dist/*.dmg
-            dist/*.zip
+            release-files/*.exe
+            release-files/*.dmg
