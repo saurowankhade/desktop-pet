@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const catalog = require('./shared/catalog.json');
 let uIOhook = null;
 try {
   uIOhook = require('uiohook-napi').uIOhook;
@@ -12,6 +13,18 @@ let mainWindow = null;
 let pickerWindow = null;
 let tray = null;
 
+function isPetReady(pet) {
+  return fs.existsSync(path.join(__dirname, 'renderer', pet.atlasDir, 'atlas.png'));
+}
+
+function getPetById(id) {
+  return catalog.pets.find((p) => p.id === id) || catalog.pets[0];
+}
+
+function getAvailablePetIds() {
+  return catalog.pets.filter(isPetReady).map((p) => p.id);
+}
+
 function getSettingsPath() {
   return path.join(app.getPath('userData'), 'cat-settings.json');
 }
@@ -20,8 +33,9 @@ function loadSelectedBreed() {
   try {
     const raw = fs.readFileSync(getSettingsPath(), 'utf8');
     const parsed = JSON.parse(raw);
-    if (['mochi', 'tabby', 'british', 'tuxedo', 'indian'].includes(parsed.breed)) {
-      return parsed.breed;
+    const pet = catalog.pets.find((p) => p.id === parsed.breed);
+    if (pet && isPetReady(pet)) {
+      return pet.id;
     }
   } catch {
     // default
@@ -42,6 +56,7 @@ let roamState = {
   teaseMode: false,
   muted: false,
   quietNapUntil: 0,
+  category: 'cat',
   catState: 'idle',
   x: 0,
   y: 0,
@@ -129,7 +144,8 @@ function startRoamLoop() {
 
     let dx = 0;
     let dy = 0;
-    let speed = 1.4; // smooth 60fps speed (~84px/sec)
+    // Calm, non-distracting movement speed
+    let speed = roamState.category === 'bird' ? 1.2 : roamState.category === 'fish' ? 0.75 : 0.65;
 
     if (roamState.teaseMode) {
       const cursor = screen.getCursorScreenPoint();
@@ -141,8 +157,10 @@ function startRoamLoop() {
     } else {
       if (roamState.targetX === null) {
         if (Date.now() < roamState.pauseUntil) return;
-        roamState.targetX = Math.random() * maxX;
-        roamState.targetY = Math.random() * maxY;
+        // Gentle local strolls instead of zipping across the whole screen
+        const stepRange = 360;
+        roamState.targetX = Math.min(maxX, Math.max(0, roamState.x + (Math.random() - 0.5) * 2 * stepRange));
+        roamState.targetY = Math.min(maxY, Math.max(0, roamState.y + (Math.random() - 0.5) * 2 * stepRange));
       }
       dx = roamState.targetX - roamState.x;
       dy = roamState.targetY - roamState.y;
@@ -151,7 +169,10 @@ function startRoamLoop() {
     const dist = Math.hypot(dx, dy);
     if (dist > 6) {
       roamState.x += (dx / dist) * speed;
-      roamState.y += (dy / dist) * speed;
+      let wave = 0;
+      if (roamState.category === 'fish') wave = Math.sin(Date.now() * 0.005) * 0.55;
+      else if (roamState.category === 'bird') wave = Math.sin(Date.now() * 0.008) * 0.4;
+      roamState.y = Math.min(maxY, Math.max(0, roamState.y + (dy / dist) * speed + wave));
       const newFacingLeft = dx < 0;
       const moveState = roamState.teaseMode && dist > 100 ? 'pounce' : 'walk';
       if (roamState.catState !== moveState || roamState.facingLeft !== newFacingLeft) {
@@ -162,7 +183,9 @@ function startRoamLoop() {
       mainWindow.setPosition(Math.round(roamState.x), Math.round(roamState.y));
     } else {
       roamState.targetX = null;
-      roamState.pauseUntil = Date.now() + 2500 + Math.random() * 3500;
+      roamState.targetY = null;
+      // Rest calmly for 15–30 seconds between strolls so user can focus
+      roamState.pauseUntil = Date.now() + 15000 + Math.random() * 15000;
       if (roamState.catState === 'walk' || roamState.catState === 'pounce') {
         roamState.catState = 'idle';
         mainWindow.webContents.send('roam-update', { state: 'idle', facingLeft: roamState.facingLeft });
@@ -177,11 +200,11 @@ function openPickerWindow() {
     return;
   }
   pickerWindow = new BrowserWindow({
-    width: 580,
-    height: 445,
+    width: 640,
+    height: 500,
     resizable: false,
     frame: false,
-    title: 'Choose Your Desktop Cat',
+    title: 'Choose Your Desktop Pet',
     backgroundColor: '#faf6f0',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -198,11 +221,11 @@ function openPickerWindow() {
 function createTray() {
   const icon = nativeImage.createFromDataURL(TRAY_ICON_BASE64);
   tray = new Tray(icon);
-  tray.setToolTip('Desktop Cat');
+  tray.setToolTip('Desktop Pet');
 
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: '🐱 Choose Cat (Preview)...',
+      label: '🐾 Choose Pet (Cat / Dog / Fish / Bird)...',
       click: () => openPickerWindow(),
     },
     {
@@ -221,6 +244,12 @@ function createTray() {
           mainWindow.show();
           mainWindow.webContents.send('open-timer');
         }
+      },
+    },
+    {
+      label: '🪑 Sit & Stay Calm',
+      click: () => {
+        if (mainWindow) mainWindow.webContents.send('cat-action', 'sit');
       },
     },
     {
@@ -283,6 +312,8 @@ function createTray() {
 }
 
 app.whenReady().then(() => {
+  const activeId = loadSelectedBreed();
+  roamState.category = getPetById(activeId).category;
   createWindow();
   createTray();
 
@@ -312,7 +343,13 @@ ipcMain.on('move-window', (_event, { dx, dy }) => {
 });
 
 ipcMain.on('set-roam-flags', (_event, flags) => {
-  Object.assign(roamState, flags);
+  const { pauseDurationMs, ...rest } = flags;
+  Object.assign(roamState, rest);
+  if (typeof pauseDurationMs === 'number') {
+    roamState.targetX = null;
+    roamState.targetY = null;
+    roamState.pauseUntil = Date.now() + pauseDurationMs;
+  }
 });
 
 ipcMain.handle('get-screen-bounds', () => {
@@ -346,9 +383,15 @@ ipcMain.handle('get-selected-breed', () => {
   return loadSelectedBreed();
 });
 
+ipcMain.handle('get-available-pets', () => {
+  return getAvailablePetIds();
+});
+
 ipcMain.on('select-breed', (_event, breedId) => {
-  if (!['mochi', 'tabby', 'british', 'tuxedo', 'indian'].includes(breedId)) return;
+  const pet = catalog.pets.find((p) => p.id === breedId);
+  if (!pet || !isPetReady(pet)) return;
   saveSelectedBreed(breedId);
+  roamState.category = pet.category;
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('breed-changed', breedId);
   }
@@ -362,6 +405,7 @@ ipcMain.on('show-context-menu', (event) => {
     Math.ceil((roamState.quietNapUntil - Date.now()) / 60000)
   );
   const isQuietActive = remainingQuietMin > 0;
+  const catMeta = catalog.categories[roamState.category] || catalog.categories.cat;
 
   const menu = Menu.buildFromTemplate([
     ...(isQuietActive
@@ -377,15 +421,15 @@ ipcMain.on('show-context-menu', (event) => {
         ]
       : []),
     {
+      label: '🐾 Choose Pet (Cat / Dog / Fish / Bird)...',
+      click: () => openPickerWindow(),
+    },
+    {
       label: '😴 Quiet Nap (Do Not Disturb)...',
       click: () => {
         openedPopover = true;
         event.sender.send('open-quiet');
       },
-    },
-    {
-      label: '🐱 Choose Cat (Preview)...',
-      click: () => openPickerWindow(),
     },
     {
       label: '⏰ Set Reminder Timer',
@@ -394,32 +438,13 @@ ipcMain.on('show-context-menu', (event) => {
         event.sender.send('open-timer');
       },
     },
+    { type: 'separator' },
+    ...catMeta.actions.map((act) => ({
+      label: act.label,
+      click: () => event.sender.send('cat-action', act.id),
+    })),
     {
-      label: '🐟 Feed Cat',
-      click: () => event.sender.send('cat-action', 'eat'),
-    },
-    {
-      label: '🐾 Knead',
-      click: () => event.sender.send('cat-action', 'knead'),
-    },
-    {
-      label: '🧘 Stretch',
-      click: () => event.sender.send('cat-action', 'stretch'),
-    },
-    {
-      label: '👅 Groom',
-      click: () => event.sender.send('cat-action', 'groom'),
-    },
-    {
-      label: '🤸 Roll Over',
-      click: () => event.sender.send('cat-action', 'roll'),
-    },
-    {
-      label: '🦘 Jump',
-      click: () => event.sender.send('cat-action', 'jump'),
-    },
-    {
-      label: '🧶 Tease Mode (Chase Cursor)',
+      label: catMeta.teaseLabel,
       type: 'checkbox',
       checked: roamState.teaseMode,
       click: (item) => {
@@ -438,6 +463,7 @@ ipcMain.on('show-context-menu', (event) => {
         }
       },
     },
+    { type: 'separator' },
     {
       label: '🔇 Mute Sounds',
       type: 'checkbox',

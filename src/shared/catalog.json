@@ -1,0 +1,100 @@
+{
+  "categories": {
+    "cat": {
+      "label": "Cats",
+      "emoji": "🐱",
+      "soundLabel": "Meow",
+      "alertPrefix": "🐾 Meow!",
+      "clickParticles": ["❤️", "✨"],
+      "feedParticle": "🐟",
+      "teaseLabel": "🧶 Tease Mode (Chase Cursor)",
+      "idleBehaviors": ["idle", "idle", "stretch", "groom", "roll", "knead", "jump"],
+      "actions": [
+        { "id": "sit", "label": "🪑 Sit & Stay Calm" },
+        { "id": "eat", "label": "🐟 Feed Cat" },
+        { "id": "knead", "label": "🐾 Knead" },
+        { "id": "stretch", "label": "🧘 Stretch" },
+        { "id": "groom", "label": "👅 Groom" },
+        { "id": "roll", "label": "🤸 Roll Over" },
+        { "id": "jump", "label": "🦘 Jump" }
+      ]
+    },
+    "dog": {
+      "label": "Dogs",
+      "emoji": "🐶",
+      "soundLabel": "Woof",
+      "alertPrefix": "🐶 Woof!",
+      "clickParticles": ["❤️", "🦴"],
+      "feedParticle": "🦴",
+      "teaseLabel": "🎾 Play Fetch (Chase Cursor)",
+      "idleBehaviors": ["idle", "idle", "stretch", "roll", "knead", "jump"],
+      "actions": [
+        { "id": "sit", "label": "🪑 Sit & Stay" },
+        { "id": "eat", "label": "🦴 Feed Bone" },
+        { "id": "knead", "label": "🐾 Shake Paw" },
+        { "id": "pounce", "label": "💨 Zoomies" },
+        { "id": "stretch", "label": "🧘 Play Bow" },
+        { "id": "roll", "label": "🤸 Belly Rub Roll" },
+        { "id": "jump", "label": "🦘 Happy Jump" }
+      ]
+    },
+    "fish": {
+      "label": "Fish",
+      "emoji": "🐠",
+      "soundLabel": "Bubbles",
+      "alertPrefix": "🐠 Blub!",
+      "clickParticles": ["🫧", "💧"],
+      "feedParticle": "🍤",
+      "teaseLabel": "🪱 Follow Bait (Cursor)",
+      "idleBehaviors": ["idle", "walk", "happy", "roll"],
+      "actions": [
+        { "id": "eat", "label": "🍤 Feed Flakes" },
+        { "id": "happy", "label": "🫧 Blow Bubbles" },
+        { "id": "jump", "label": "💦 Water Splash Leap" },
+        { "id": "roll", "label": "🌀 Barrel Spin" }
+      ]
+    },
+    "bird": {
+      "label": "Birds",
+      "emoji": "🐦",
+      "soundLabel": "Chirp",
+      "alertPrefix": "🐦 Tweet!",
+      "clickParticles": ["🎵", "🪶"],
+      "feedParticle": "🌻",
+      "teaseLabel": "🪶 Follow Cursor (Flutter)",
+      "idleBehaviors": ["idle", "idle", "groom", "stretch", "jump", "happy"],
+      "actions": [
+        { "id": "eat", "label": "🌻 Feed Seeds" },
+        { "id": "happy", "label": "🎵 Sing & Chirp" },
+        { "id": "groom", "label": "🪶 Preen Feathers" },
+        { "id": "jump", "label": "🪽 Hop & Flutter" },
+        { "id": "stretch", "label": "🧘 Wing Stretch" }
+      ]
+    }
+  },
+  "pets": [
+    { "id": "mochi", "category": "cat", "name": "Mochi", "subtitle": "Ragdoll • Fluffy & Sweet", "atlasDir": "assets/cats/mochi" },
+    { "id": "tabby", "category": "cat", "name": "Tabby", "subtitle": "Orange Tabby • Playful Ginger", "atlasDir": "assets/cats/tabby" },
+    { "id": "british", "category": "cat", "name": "British Shorthair", "subtitle": "Blue Shorthair • Plush & Chill", "atlasDir": "assets/cats/british" },
+    { "id": "tuxedo", "category": "cat", "name": "Tuxedo Cat", "subtitle": "Black & White • Dapper & Smart", "atlasDir": "assets/cats/tuxedo" },
+    { "id": "indian", "category": "cat", "name": "Indian Billi", "subtitle": "Indian Domestic • Agile & Friendly", "atlasDir": "assets/cats/indian" },
+
+    { "id": "golden", "category": "dog", "name": "Golden Retriever", "subtitle": "Sunny Golden • Loyal & Happy", "atlasDir": "assets/pets/dog/golden" },
+    { "id": "corgi", "category": "dog", "name": "Corgi", "subtitle": "Pembroke Welsh • Short Legs, Big Energy", "atlasDir": "assets/pets/dog/corgi" },
+    { "id": "husky", "category": "dog", "name": "Siberian Husky", "subtitle": "Blue-Eyed • Playful & Vocal", "atlasDir": "assets/pets/dog/husky" },
+    { "id": "pug", "category": "dog", "name": "Pug", "subtitle": "Fawn Pug • Squishy & Goofy", "atlasDir": "assets/pets/dog/pug" },
+    { "id": "indian_dog", "category": "dog", "name": "Indian Desi Dog", "subtitle": "Indian Pariah • Smart & Alert", "atlasDir": "assets/pets/dog/indian_dog" },
+
+    { "id": "goldfish", "category": "fish", "name": "Goldfish", "subtitle": "Fantail • Bright & Calm Swimmer", "atlasDir": "assets/pets/fish/goldfish" },
+    { "id": "clownfish", "category": "fish", "name": "Clownfish", "subtitle": "Reef Striper • Cheerful Dart", "atlasDir": "assets/pets/fish/clownfish" },
+    { "id": "betta", "category": "fish", "name": "Betta Fish", "subtitle": "Royal Fin • Flowing Jewel", "atlasDir": "assets/pets/fish/betta" },
+    { "id": "koi", "category": "fish", "name": "Koi", "subtitle": "Kohaku Pattern • Graceful Glide", "atlasDir": "assets/pets/fish/koi" },
+    { "id": "bluetang", "category": "fish", "name": "Blue Tang", "subtitle": "Ocean Reef • Curious Explorer", "atlasDir": "assets/pets/fish/bluetang" },
+
+    { "id": "budgie", "category": "bird", "name": "Budgie", "subtitle": "Sky Blue • Chatty Parakeet", "atlasDir": "assets/pets/bird/budgie" },
+    { "id": "cockatiel", "category": "bird", "name": "Cockatiel", "subtitle": "Yellow Crest • Melodic Whistler", "atlasDir": "assets/pets/bird/cockatiel" },
+    { "id": "lovebird", "category": "bird", "name": "Lovebird", "subtitle": "Peach-Faced • Affectionate", "atlasDir": "assets/pets/bird/lovebird" },
+    { "id": "ringneck", "category": "bird", "name": "Indian Ringneck", "subtitle": "Emerald Parrot • Bright & Clever", "atlasDir": "assets/pets/bird/ringneck" },
+    { "id": "sparrow", "category": "bird", "name": "House Sparrow", "subtitle": "Tiny Brown • Hoppy & Sweet", "atlasDir": "assets/pets/bird/sparrow" }
+  ]
+}

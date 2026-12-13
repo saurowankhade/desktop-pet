@@ -1,34 +1,15 @@
-export const CAT_BREEDS = [
-  {
-    id: 'mochi',
-    name: 'Mochi',
-    subtitle: 'Ragdoll • Fluffy & Sweet',
-  },
-  {
-    id: 'tabby',
-    name: 'Tabby',
-    subtitle: 'Orange Tabby • Playful Ginger',
-  },
-  {
-    id: 'british',
-    name: 'British Shorthair',
-    subtitle: 'Blue Shorthair • Plush & Chill',
-  },
-  {
-    id: 'tuxedo',
-    name: 'Tuxedo Cat',
-    subtitle: 'Black & White • Dapper & Smart',
-  },
-  {
-    id: 'indian',
-    name: 'Indian Billi',
-    subtitle: 'Indian Domestic • Agile & Friendly',
-  },
-];
+let cachedCatalog = null;
+
+export async function getCatalog() {
+  if (cachedCatalog) return cachedCatalog;
+  const res = await fetch('../shared/catalog.json');
+  cachedCatalog = await res.json();
+  return cachedCatalog;
+}
 
 export const ANIMATION_STATES = {
   idle: { frames: ['idle_0', 'idle_0', 'idle_1', 'idle_0', 'idle_2', 'idle_0', 'idle_3'], fps: 3.5 },
-  walk: { frames: ['walk_0', 'walk_1', 'walk_2', 'walk_3'], fps: 8 },
+  walk: { frames: ['walk_0', 'walk_1', 'walk_2', 'walk_3'], fps: 6 },
   pounce: { frames: ['pounce_0', 'pounce_1', 'pounce_2', 'pounce_3'], fps: 10 },
   type: { frames: ['type_0', 'type_1', 'type_2', 'type_3'], fps: 8 },
   knead: { frames: ['type_0', 'type_1', 'type_2', 'type_3'], fps: 6 },

@@ -43,11 +43,6 @@ body {
   cursor: grabbing;
 }
 
-#cat-container.quiet-locked,
-#cat-container.quiet-locked:active {
-  cursor: default;
-}
-
 #ground-shadow {
   position: absolute;
   bottom: 8px;
@@ -64,6 +59,10 @@ body {
 #cat-container.airborne #ground-shadow {
   opacity: 0.45;
   transform: translateX(-50%) scale(0.75);
+}
+
+#cat-container.no-shadow #ground-shadow {
+  display: none;
 }
 
 #cat-canvas {

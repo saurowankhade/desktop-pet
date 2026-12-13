@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onUserTyping: (callback) => ipcRenderer.on('user-typing', () => callback()),
   onToggleMute: (callback) => ipcRenderer.on('toggle-mute', (_e, muted) => callback(muted)),
   getSelectedBreed: () => ipcRenderer.invoke('get-selected-breed'),
+  getAvailablePets: () => ipcRenderer.invoke('get-available-pets'),
   selectBreed: (breedId) => ipcRenderer.send('select-breed', breedId),
   onBreedChanged: (callback) => ipcRenderer.on('breed-changed', (_e, breedId) => callback(breedId)),
 });

@@ -1,5 +1,5 @@
-import { playHappyMeow, playTimerAlert, setMuted } from './sound.js';
-import { ANIMATION_STATES as STATES } from './breeds.js';
+import { playPetSound, playTimerAlert, setMuted } from './sound.js';
+import { ANIMATION_STATES as STATES, getCatalog } from './breeds.js';
 
 const canvas = document.getElementById('cat-canvas');
 const ctx = canvas.getContext('2d');
@@ -31,7 +31,9 @@ const quietChips = Array.from(document.querySelectorAll('.quiet-chip'));
 let atlasData = null;
 let atlasImg = null;
 let renderStarted = false;
+let catalog = null;
 let currentBreedId = 'mochi';
+let currentCategory = 'cat';
 let currentState = 'idle';
 let frameIndex = 0;
 let lastFrameTime = 0;
@@ -50,12 +52,26 @@ let didDrag = false;
 let lastX = 0;
 let lastY = 0;
 
+function getCategoryMeta() {
+  return catalog?.categories?.[currentCategory] || {
+    alertPrefix: '🐾 Meow!',
+    clickParticles: ['❤️', '✨'],
+    feedParticle: '🐟',
+    idleBehaviors: ['idle', 'idle', 'stretch', 'groom', 'roll', 'knead', 'jump'],
+  };
+}
+
 async function loadAtlas(breedId = currentBreedId) {
-  currentBreedId = breedId;
-  const res = await fetch(`./assets/cats/${breedId}/atlas.json`);
+  if (!catalog) catalog = await getCatalog();
+  const pet = catalog.pets.find((p) => p.id === breedId) || catalog.pets[0];
+  currentBreedId = pet.id;
+  currentCategory = pet.category;
+  catContainer.classList.toggle('no-shadow', currentCategory === 'fish');
+
+  const res = await fetch(`./${pet.atlasDir}/atlas.json`);
   const data = await res.json();
   const img = new Image();
-  img.src = `./assets/cats/${breedId}/atlas.png`;
+  img.src = `./${pet.atlasDir}/atlas.png`;
   await new Promise((resolve, reject) => {
     img.onload = resolve;
     img.onerror = reject;
@@ -146,9 +162,9 @@ function resetIdleTimer() {
   }, 45000);
 }
 
-// Dragging & Happy Click
+// Dragging & Happy Click (dragging also works silently during Quiet Nap so user can park pet anywhere)
 catContainer.addEventListener('mousedown', (e) => {
-  if (e.button !== 0 || quietNapActive) return;
+  if (e.button !== 0) return;
   isDragging = true;
   didDrag = false;
   lastX = e.screenX;
@@ -163,7 +179,7 @@ window.addEventListener('mousemove', (e) => {
   if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
     if (!didDrag) {
       didDrag = true;
-      setState('drag');
+      if (!quietNapActive) setState('drag');
     }
     window.electronAPI?.moveWindow(dx, dy);
     lastX = e.screenX;
@@ -174,16 +190,23 @@ window.addEventListener('mousemove', (e) => {
 window.addEventListener('mouseup', () => {
   if (!isDragging) return;
   isDragging = false;
-  window.electronAPI?.setRoamFlags({ isDragging: false });
+  if (quietNapActive) {
+    window.electronAPI?.setRoamFlags({ isDragging: false });
+    setState('sleep');
+    return;
+  }
   if (didDrag) {
+    // Sit calmly for 15s after drag & drop before resuming slow stroll
+    window.electronAPI?.setRoamFlags({ isDragging: false, pauseDurationMs: 15000 });
     setState('idle');
     resetIdleTimer();
   } else {
+    window.electronAPI?.setRoamFlags({ isDragging: false });
     // Happy click interaction!
-    playHappyMeow();
+    const meta = getCategoryMeta();
+    playPetSound(currentCategory, 'happy');
     setState('happy', 1400);
-    spawnParticle('❤️');
-    spawnParticle('✨');
+    meta.clickParticles.forEach((p) => spawnParticle(p));
     resetIdleTimer();
   }
 });
@@ -248,12 +271,13 @@ timerStartBtn.addEventListener('click', () => {
 
     if (remainingSeconds <= 0) {
       const msg = timerMessage.value || 'Take a break! 🐾';
+      const meta = getCategoryMeta();
       timerPopover.classList.add('hidden');
       window.electronAPI?.setRoamFlags({ pausedByUI: false });
       window.electronAPI?.triggerTimerAlert();
       setState('alert');
-      showSpeech(`🐾 Meow! ${msg}`);
-      playTimerAlert();
+      showSpeech(`${meta.alertPrefix} ${msg}`);
+      playTimerAlert(currentCategory);
 
       if (timerRepeat.checked && configuredSeconds > 0) {
         remainingSeconds = configuredSeconds;
@@ -359,17 +383,29 @@ window.electronAPI?.onWakeCat(() => {
 window.electronAPI?.onCatAction((action) => {
   if (quietNapActive) return;
   resetIdleTimer();
-  if (action === 'eat') {
+  const meta = getCategoryMeta();
+  if (action === 'sit') {
+    window.electronAPI?.setRoamFlags({ pauseDurationMs: 120000 });
+    setState('idle');
+  } else if (action === 'eat') {
     setState('eat', 2400);
-    spawnParticle('🐟');
-    playHappyMeow();
+    spawnParticle(meta.feedParticle);
+    playPetSound(currentCategory, 'eat');
   } else if (action === 'sleep') {
     setState('sleep');
     spawnParticle('💤');
+  } else if (action === 'happy') {
+    setState('happy', 2200);
+    meta.clickParticles.forEach((p) => spawnParticle(p));
+    playPetSound(currentCategory, 'happy');
+  } else if (action === 'jump') {
+    setState('jump', 1600);
+    if (currentCategory === 'fish') spawnParticle('💦');
+    playPetSound(currentCategory, 'jump');
   } else if (action === 'knead') {
     setState('knead', 2200);
-    playHappyMeow();
-  } else if (['stretch', 'groom', 'roll', 'jump'].includes(action)) {
+    playPetSound(currentCategory, 'knead');
+  } else if (['stretch', 'groom', 'roll', 'pounce'].includes(action)) {
     setState(action, 2200);
   }
 });
@@ -390,7 +426,7 @@ window.electronAPI?.onRoamUpdate(({ state, facingLeft: isLeft }) => {
   if (quietNapActive) return;
   facingLeft = isLeft;
   if (state === 'idle' && (currentState === 'walk' || currentState === 'pounce')) {
-    const behaviors = ['idle', 'idle', 'stretch', 'groom', 'roll', 'knead', 'jump'];
+    const behaviors = getCategoryMeta().idleBehaviors;
     const pick = behaviors[Math.floor(Math.random() * behaviors.length)];
     if (pick !== 'idle') {
       setState(pick, 2200);
@@ -422,10 +458,11 @@ window.electronAPI?.onUserTyping(() => {
 window.electronAPI?.onBreedChanged?.(async (breedId) => {
   await loadAtlas(breedId);
   setState('happy', 1400);
-  spawnParticle('❤️');
+  getCategoryMeta().clickParticles.forEach((p) => spawnParticle(p));
 });
 
 async function bootstrap() {
+  catalog = await getCatalog();
   const saved = await window.electronAPI?.getSelectedBreed?.();
   await loadAtlas(saved || 'mochi');
   resetIdleTimer();

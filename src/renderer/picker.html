@@ -3,29 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Choose Your Desktop Cat</title>
+  <title>Choose Your Desktop Pet</title>
   <link rel="stylesheet" href="picker.css" />
 </head>
 <body>
   <div class="picker-shell">
     <header class="picker-header">
       <div>
-        <h1>Choose Your Cat</h1>
-        <p>Pick a companion &amp; watch a live preview</p>
+        <h1>Choose Your Desktop Pet</h1>
+        <p>Cats, Dogs, Fish &amp; Birds — each with its own realistic voice &amp; behaviors</p>
       </div>
       <button id="close-btn" class="icon-btn" title="Close">×</button>
     </header>
 
+    <nav id="category-tabs" class="category-tabs">
+      <button type="button" class="tab-btn active" data-cat="cat">🐱 Cats</button>
+      <button type="button" class="tab-btn" data-cat="dog">🐶 Dogs</button>
+      <button type="button" class="tab-btn" data-cat="fish">🐠 Fish</button>
+      <button type="button" class="tab-btn" data-cat="bird">🐦 Birds</button>
+    </nav>
+
     <div class="preview-stage">
       <div class="preview-canvas-wrap">
-        <div class="preview-shadow"></div>
+        <div class="preview-shadow" id="preview-shadow"></div>
         <canvas id="preview-canvas" width="320" height="320"></canvas>
+        <div id="preview-placeholder" class="preview-placeholder hidden">
+          <span id="placeholder-emoji">🐶</span>
+          <small>Sprites Pending</small>
+        </div>
       </div>
       <div class="preview-info">
         <div class="preview-badge" id="preview-state-badge">Auto Preview</div>
         <h2 id="preview-name">Mochi</h2>
         <p id="preview-subtitle">Ragdoll • Fluffy &amp; Sweet</p>
-        <div class="preview-chips">
+        <p id="preview-traits" class="preview-traits"></p>
+        <div class="preview-chips" id="preview-chips">
           <button class="chip active" data-mode="auto">Auto</button>
           <button class="chip" data-mode="walk">Walk</button>
           <button class="chip" data-mode="happy">Happy</button>
@@ -33,7 +45,7 @@
           <button class="chip" data-mode="sleep">Sleep</button>
         </div>
         <div class="preview-actions">
-          <button id="meow-btn" class="secondary-btn">🔊 Meow</button>
+          <button id="sound-btn" class="secondary-btn">🔊 Meow</button>
           <button id="apply-btn" class="primary-btn">Put on Desktop</button>
         </div>
       </div>
