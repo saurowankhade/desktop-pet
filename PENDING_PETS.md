@@ -12,9 +12,9 @@ This document tracks all pending sprite packs for **Dogs**, **Fish**, and **Bird
 | Category | Status | Audio Asset (Ready) | Breeds / Species |
 | :--- | :--- | :--- | :--- |
 | **🐱 Cats** | **5 / 5 Ready** | `src/renderer/assets/meow_domestic.ogg` | `mochi`, `tabby`, `british`, `tuxedo`, `indian` |
-| **🐶 Dogs** | **Sprites Pending** | `src/renderer/assets/sounds/dog_bark.mp3` | `golden`, `corgi`, `husky`, `pug`, `indian_dog` |
-| **🐠 Fish** | **Sprites Pending** | `src/renderer/assets/sounds/fish_bubble.mp3`, `fish_splash.mp3` | `goldfish`, `clownfish`, `betta`, `koi`, `bluetang` |
-| **🐦 Birds** | **Sprites Pending** | `src/renderer/assets/sounds/bird_chirp.mp3` | `budgie`, `cockatiel`, `lovebird`, `ringneck`, `sparrow` |
+| **🐶 Dogs** | **5 / 5 Ready** | `src/renderer/assets/sounds/dog_bark.mp3` | `golden`, `corgi`, `husky`, `pug`, `indian_dog` |
+| **🐠 Fish** | **5 / 5 Ready** | `src/renderer/assets/sounds/fish_bubble.mp3`, `fish_splash.mp3` | `goldfish`, `clownfish`, `betta`, `koi`, `bluetang` |
+| **🐦 Birds** | **5 / 5 Ready** | `src/renderer/assets/sounds/bird_chirp.mp3` | `budgie`, `cockatiel`, `lovebird`, `ringneck`, `sparrow` |
 
 ---
 
@@ -41,15 +41,15 @@ Every pet uses the same **32-frame** `2048×1024` transparent PNG (`atlas.png` �
 
 ---
 
-## 3. 🐶 Dogs (5 Pending Breeds)
+## 3. 🐶 Dogs (5 / 5 Complete!)
 
-| ID | Name | Visual Prompt Notes | Target Folder |
+| ID | Name | Status | Target Folder |
 | :--- | :--- | :--- | :--- |
-| `golden` | Golden Retriever | Warm golden-cream fluffy coat, floppy ears, happy tongue-out smile, brown eyes | `src/renderer/assets/pets/dog/golden/` |
-| `corgi` | Corgi | Pembroke Welsh Corgi, ginger-tan & white coat, big upright ears, stubby legs, fluffy white chest | `src/renderer/assets/pets/dog/corgi/` |
-| `husky` | Siberian Husky | Plush gray/black & white husky coat, upright pointed ears, bright ice-blue eyes, curled fluffy tail | `src/renderer/assets/pets/dog/husky/` |
-| `pug` | Pug | Fawn pug with wrinkled dark muzzle/face mask, floppy dark ears, curly tail, big dark eyes | `src/renderer/assets/pets/dog/pug/` |
-| `indian_dog` | Indian Desi Dog | Indian Pariah dog, sleek short tan/fawn coat, white chest/paws, alert upright/semi-tipped ears, curled tail | `src/renderer/assets/pets/dog/indian_dog/` |
+| `golden` | Golden Retriever | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/dog/golden/` |
+| `corgi` | Corgi | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/dog/corgi/` |
+| `husky` | Siberian Husky | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/dog/husky/` |
+| `pug` | Pug | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/dog/pug/` |
+| `indian_dog` | Indian Desi Dog | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/dog/indian_dog/` |
 
 ### Dog Pose Mapping (4×4 Sheets)
 - **Sheet 1:** Row 1 sitting idle (4f); Row 2 sitting front paws lifting/tapping for shake-paw/typing (4f); Row 3 panting happily (2f) + joyful `^ ^` happy smile (2f); Row 4 curled sleeping (2f) + belly-rub roll on back (2f).
@@ -63,11 +63,11 @@ Every pet uses the same **32-frame** `2048×1024` transparent PNG (`atlas.png` �
 
 | ID | Name | Visual Prompt Notes | Target Folder |
 | :--- | :--- | :--- | :--- |
-| `goldfish` | Goldfish | Classic orange-gold fantail goldfish with flowing translucent tail & fins | `src/renderer/assets/pets/fish/goldfish/` |
-| `clownfish` | Clownfish | Bright orange reef clownfish with crisp white & black vertical bands | `src/renderer/assets/pets/fish/clownfish/` |
-| `betta` | Betta Fish | Royal sapphire-blue & crimson flowing long-finned Betta fighting fish | `src/renderer/assets/pets/fish/betta/` |
-| `koi` | Koi | Graceful white & red-orange Kohaku Koi fish with delicate barbels | `src/renderer/assets/pets/fish/koi/` |
-| `bluetang` | Blue Tang | Vibrant royal-blue reef fish with black palette markings and bright yellow tail | `src/renderer/assets/pets/fish/bluetang/` |
+| `goldfish` | Goldfish | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/fish/goldfish/` |
+| `clownfish` | Clownfish | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/fish/clownfish/` |
+| `betta` | Betta Fish | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/fish/betta/` |
+| `koi` | Koi | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/fish/koi/` |
+| `bluetang` | Blue Tang | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/fish/bluetang/` |
 
 ### Fish Pose Mapping (4×4 Sheets)
 - **Sheet 1:** Row 1 gentle hover/idle facing forward-3/4 (4f fin flutter); Row 2 excited fin-flap reacting to typing (4f); Row 3 calm glide (2f) + blowing cute water bubbles happy pose (2f); Row 4 peaceful floating sleep with eyes closed (2f) + playful barrel-spin/loop (2f).
@@ -81,11 +81,11 @@ Every pet uses the same **32-frame** `2048×1024` transparent PNG (`atlas.png` �
 
 | ID | Name | Visual Prompt Notes | Target Folder |
 | :--- | :--- | :--- | :--- |
-| `budgie` | Budgie | Sky-blue & white parakeet with wavy black wing bars, cute cere & cheerful round eyes | `src/renderer/assets/pets/bird/budgie/` |
-| `cockatiel` | Cockatiel | Soft gray & creamy-yellow cockatiel with tall yellow crest and bright orange cheek patches | `src/renderer/assets/pets/bird/cockatiel/` |
-| `lovebird` | Lovebird | Emerald-green body with peach-pink face/head and warm coral beak *(use `#FF00FF` bg)* | `src/renderer/assets/pets/bird/lovebird/` |
-| `ringneck` | Indian Ringneck | Vibrant emerald-green Indian Ringneck parakeet with red beak and rose-black neck ring *(use `#FF00FF` bg)* | `src/renderer/assets/pets/bird/ringneck/` |
-| `sparrow` | House Sparrow | Warm brown & chestnut-striped tiny house sparrow with plump round belly | `src/renderer/assets/pets/bird/sparrow/` |
+| `budgie` | Budgie | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/bird/budgie/` |
+| `cockatiel` | Cockatiel | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/bird/cockatiel/` |
+| `lovebird` | Lovebird | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/bird/lovebird/` |
+| `ringneck` | Indian Ringneck | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/bird/ringneck/` |
+| `sparrow` | House Sparrow | **✅ Atlas Built (32f)** | `src/renderer/assets/pets/bird/sparrow/` |
 
 ### Bird Pose Mapping (4×4 Sheets)
 - **Sheet 1:** Row 1 perched calm idle facing 3/4 front (4f head tilt/blink); Row 2 cheerful wing-flap / beak-tap typing pose (4f); Row 3 preening chest/wing feathers (2f) + happy singing with musical chirp expression `^ ^` (2f); Row 4 sleeping tucked head under wing (2f) + playful tilted/rolling puff pose (2f).

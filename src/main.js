@@ -193,7 +193,10 @@ function startRoamLoop() {
       else if (roamState.category === 'bird') wave = Math.sin(Date.now() * 0.008) * 0.4;
       roamState.y = Math.min(maxY, Math.max(0, roamState.y + (dy / dist) * speed + wave));
       const newFacingLeft = dx < 0;
-      const moveState = roamState.teaseMode && dist > 100 ? 'pounce' : 'walk';
+      let moveState = roamState.teaseMode && dist > 100 ? 'pounce' : 'walk';
+      if (roamState.category === 'bird') {
+        moveState = 'pounce'; // Birds fly while moving across the screen
+      }
       if (roamState.catState !== moveState || roamState.facingLeft !== newFacingLeft) {
         roamState.catState = moveState;
         roamState.facingLeft = newFacingLeft;

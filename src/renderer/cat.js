@@ -204,7 +204,7 @@ window.addEventListener('mouseup', () => {
     window.electronAPI?.setRoamFlags({ isDragging: false });
     // Happy click interaction!
     const meta = getCategoryMeta();
-    playPetSound(currentCategory, 'happy');
+    playPetSound(currentCategory, 'happy', currentBreedId);
     setState('happy', 1400);
     meta.clickParticles.forEach((p) => spawnParticle(p));
     resetIdleTimer();
@@ -277,7 +277,7 @@ timerStartBtn.addEventListener('click', () => {
       window.electronAPI?.triggerTimerAlert();
       setState('alert');
       showSpeech(`${meta.alertPrefix} ${msg}`);
-      playTimerAlert(currentCategory);
+      playTimerAlert(currentCategory, currentBreedId);
 
       if (timerRepeat.checked && configuredSeconds > 0) {
         remainingSeconds = configuredSeconds;
@@ -390,21 +390,21 @@ window.electronAPI?.onCatAction((action) => {
   } else if (action === 'eat') {
     setState('eat', 2400);
     spawnParticle(meta.feedParticle);
-    playPetSound(currentCategory, 'eat');
+    playPetSound(currentCategory, 'eat', currentBreedId);
   } else if (action === 'sleep') {
     setState('sleep');
     spawnParticle('💤');
   } else if (action === 'happy') {
     setState('happy', 2200);
     meta.clickParticles.forEach((p) => spawnParticle(p));
-    playPetSound(currentCategory, 'happy');
+    playPetSound(currentCategory, 'happy', currentBreedId);
   } else if (action === 'jump') {
     setState('jump', 1600);
     if (currentCategory === 'fish') spawnParticle('💦');
-    playPetSound(currentCategory, 'jump');
+    playPetSound(currentCategory, 'jump', currentBreedId);
   } else if (action === 'knead') {
     setState('knead', 2200);
-    playPetSound(currentCategory, 'knead');
+    playPetSound(currentCategory, 'knead', currentBreedId);
   } else if (['stretch', 'groom', 'roll', 'pounce'].includes(action)) {
     setState(action, 2200);
   }

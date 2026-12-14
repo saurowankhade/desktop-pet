@@ -1,4 +1,4 @@
-// Multi-species realistic voice & sound engine (Cat, Dog, Fish, Bird)
+// Multi-species realistic voice & sound engine (Cat, Dog, Fish, and 5 unique Bird voices)
 let audioCtx = null;
 let muted = false;
 
@@ -6,7 +6,15 @@ const CATEGORY_SOUNDS = {
   cat: { src: './assets/meow_domestic.ogg', volume: 0.85, maxMs: 0 },
   dog: { src: './assets/sounds/dog_bark.mp3', volume: 0.78, maxMs: 1700 },
   fish: { src: './assets/sounds/fish_bubble.mp3', volume: 0.85, maxMs: 0 },
-  bird: { src: './assets/sounds/bird_chirp.mp3', volume: 0.75, maxMs: 1800 },
+  bird: { src: './assets/sounds/bird_budgie.ogg', volume: 0.8, maxMs: 1800 },
+};
+
+const BIRD_VOICES = {
+  budgie: { src: './assets/sounds/bird_budgie.ogg', volume: 0.82, maxMs: 1800 },
+  cockatiel: { src: './assets/sounds/bird_cockatiel.ogg', volume: 0.82, maxMs: 1800 },
+  lovebird: { src: './assets/sounds/bird_lovebird.ogg', volume: 0.8, maxMs: 1800 },
+  ringneck: { src: './assets/sounds/bird_ringneck.mp3', volume: 0.82, maxMs: 1800 },
+  sparrow: { src: './assets/sounds/bird_sparrow.mp3', volume: 0.82, maxMs: 1800 },
 };
 
 function getAudioContext() {
@@ -48,10 +56,15 @@ function playClip(src, volume = 0.8, maxDurationMs = 0) {
   }
 }
 
-export function playPetSound(category = 'cat', action = 'happy') {
+export function playPetSound(category = 'cat', action = 'happy', breedId = '') {
   if (muted) return;
   if (category === 'fish' && action === 'jump') {
     playClip('./assets/sounds/fish_splash.mp3', 0.8);
+    return;
+  }
+  if (category === 'bird' && BIRD_VOICES[breedId]) {
+    const b = BIRD_VOICES[breedId];
+    playClip(b.src, b.volume, b.maxMs);
     return;
   }
   const cfg = CATEGORY_SOUNDS[category] || CATEGORY_SOUNDS.cat;
@@ -63,10 +76,10 @@ export function playHappyMeow() {
   playPetSound('cat', 'happy');
 }
 
-export function playTimerAlert(category = 'cat') {
+export function playTimerAlert(category = 'cat', breedId = '') {
   if (muted) return;
-  playPetSound(category, 'alert');
-  setTimeout(() => playPetSound(category, 'happy'), 950);
+  playPetSound(category, 'alert', breedId);
+  setTimeout(() => playPetSound(category, 'happy', breedId), 950);
 
   const ctx = getAudioContext();
   const now = ctx.currentTime;

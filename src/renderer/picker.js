@@ -76,6 +76,11 @@ function updatePreviewMeta() {
   previewShadow.classList.toggle('hidden', !isReady || pet.category === 'fish');
   placeholderEmoji.textContent = catMeta.emoji;
 
+  const moveChip = chips.find((c) => c.dataset.mode === 'walk');
+  if (moveChip) {
+    moveChip.textContent = pet.category === 'bird' ? 'Fly' : pet.category === 'fish' ? 'Swim' : 'Walk';
+  }
+
   if (!isReady) {
     previewBadge.textContent = 'Sprites Pending (Audio Ready)';
     applyBtn.disabled = true;
@@ -162,7 +167,7 @@ function applySelection() {
   activeBreedId = selectedBreedId;
   const pet = getSelectedPet();
   window.electronAPI?.selectBreed(selectedBreedId);
-  playPetSound(pet.category, 'happy');
+  playPetSound(pet.category, 'happy', pet.id);
   document.querySelectorAll('.breed-card').forEach((card) => {
     const tag = card.querySelector('.breed-card-tag');
     if (tag && availableIds.has(card.dataset.breed)) {
@@ -202,7 +207,7 @@ chips.forEach((chip) => {
 
 soundBtn.addEventListener('click', () => {
   const pet = getSelectedPet();
-  playPetSound(pet.category, 'happy');
+  playPetSound(pet.category, 'happy', pet.id);
   currentState = 'happy';
   frameIndex = 0;
   if (availableIds.has(pet.id)) {
@@ -229,8 +234,10 @@ function renderPreview(timestamp) {
         frameIndex = 0;
       }
       const nextStep = AUTO_SEQUENCE[autoStepIdx];
-      currentState = nextStep.state;
-      previewBadge.textContent = `Preview: ${nextStep.label}`;
+      currentState = nextStep.state === 'walk' && pet.category === 'bird' ? 'pounce' : nextStep.state;
+      previewBadge.textContent = `Preview: ${nextStep.state === 'walk' && pet.category === 'bird' ? 'Flying' : nextStep.label}`;
+    } else if (previewMode === 'walk' && pet.category === 'bird') {
+      currentState = 'pounce';
     }
 
     const def = ANIMATION_STATES[currentState] || ANIMATION_STATES.idle;
