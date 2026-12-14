@@ -32,8 +32,8 @@ body {
 #cat-container {
   cursor: grab;
   position: relative;
-  width: 210px;
-  height: 210px;
+  width: var(--pet-size, 210px);
+  height: var(--pet-size, 210px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -48,8 +48,8 @@ body {
   bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
-  width: 112px;
-  height: 18px;
+  width: calc(var(--pet-size, 210px) * 0.53);
+  height: calc(var(--pet-size, 210px) * 0.085);
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0) 72%);
   pointer-events: none;
@@ -66,8 +66,8 @@ body {
 }
 
 #cat-canvas {
-  width: 210px;
-  height: 210px;
+  width: var(--pet-size, 210px);
+  height: var(--pet-size, 210px);
   display: block;
   pointer-events: none;
 }
@@ -230,6 +230,23 @@ body {
 .timer-actions button.secondary {
   background: #e2d6cc;
   color: #3a2e2b;
+}
+
+.pomodoro-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border: 1px solid #e0c3a8;
+  border-radius: 7px;
+  background: #fff5eb;
+  color: #9e4720;
+  font-weight: 600;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.pomodoro-btn:hover {
+  background: #fde8d7;
 }
 
 #timer-countdown,

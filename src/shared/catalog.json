@@ -70,6 +70,24 @@
         { "id": "jump", "label": "🪽 Hop & Flutter" },
         { "id": "stretch", "label": "🧘 Wing Stretch" }
       ]
+    },
+    "mascot": {
+      "label": "Mascots",
+      "emoji": "✨",
+      "soundLabel": "Squeak",
+      "alertPrefix": "✨ Hey!",
+      "clickParticles": ["✨", "❤️"],
+      "feedParticle": "🎋",
+      "teaseLabel": "🎈 Follow Cursor",
+      "idleBehaviors": ["idle", "idle", "stretch", "roll", "knead", "jump"],
+      "actions": [
+        { "id": "sit", "label": "🪑 Sit & Relax" },
+        { "id": "eat", "label": "🍓 Feed Snack" },
+        { "id": "happy", "label": "✨ Happy Cheer" },
+        { "id": "stretch", "label": "🧘 Stretch" },
+        { "id": "roll", "label": "🤸 Barrel Roll" },
+        { "id": "jump", "label": "🦘 Joyful Leap" }
+      ]
     }
   },
   "pets": [
@@ -95,6 +113,12 @@
     { "id": "cockatiel", "category": "bird", "name": "Cockatiel", "subtitle": "Yellow Crest • Melodic Whistler", "atlasDir": "assets/pets/bird/cockatiel" },
     { "id": "lovebird", "category": "bird", "name": "Lovebird", "subtitle": "Peach-Faced • Affectionate", "atlasDir": "assets/pets/bird/lovebird" },
     { "id": "ringneck", "category": "bird", "name": "Indian Ringneck", "subtitle": "Emerald Parrot • Bright & Clever", "atlasDir": "assets/pets/bird/ringneck" },
-    { "id": "sparrow", "category": "bird", "name": "House Sparrow", "subtitle": "Tiny Brown • Hoppy & Sweet", "atlasDir": "assets/pets/bird/sparrow" }
+    { "id": "sparrow", "category": "bird", "name": "House Sparrow", "subtitle": "Tiny Brown • Hoppy & Sweet", "atlasDir": "assets/pets/bird/sparrow" },
+
+    { "id": "panda", "category": "mascot", "name": "Bao Panda", "subtitle": "Chubby Panda • Bamboo & Naps", "atlasDir": "assets/pets/mascot/panda", "feedParticle": "🎋", "alertPrefix": "🐼 Bao!" },
+    { "id": "dragon", "category": "mascot", "name": "Puff Dragon", "subtitle": "Baby Dragon • Sparkles & Flight", "atlasDir": "assets/pets/mascot/dragon", "feedParticle": "🍓", "alertPrefix": "🐉 Puff!" },
+    { "id": "rabbit", "category": "mascot", "name": "Bunbun Rabbit", "subtitle": "Fluffy Bunny • Hops & Carrots", "atlasDir": "assets/pets/mascot/rabbit", "feedParticle": "🥕", "alertPrefix": "🐰 Bun!" },
+    { "id": "fox", "category": "mascot", "name": "Kitsu Fox", "subtitle": "Anime Fox • Clever & Bouncy", "atlasDir": "assets/pets/mascot/fox", "feedParticle": "🍇", "alertPrefix": "🦊 Kitsu!" },
+    { "id": "penguin", "category": "mascot", "name": "Pip Penguin", "subtitle": "Chubby Penguin • Waddles & Slides", "atlasDir": "assets/pets/mascot/penguin", "feedParticle": "🐟", "alertPrefix": "🐧 Pip!" }
   ]
 }

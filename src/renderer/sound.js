@@ -1,20 +1,50 @@
-// Multi-species realistic voice & sound engine (Cat, Dog, Fish, and 5 unique Bird voices)
+// Multi-species realistic voice & sound engine (unique voice per character, short & clean)
 let audioCtx = null;
 let muted = false;
 
 const CATEGORY_SOUNDS = {
   cat: { src: './assets/meow_domestic.ogg', volume: 0.85, maxMs: 0 },
-  dog: { src: './assets/sounds/dog_bark.mp3', volume: 0.78, maxMs: 1700 },
+  dog: { src: './assets/sounds/dog_golden.m4a', volume: 0.8, maxMs: 0 },
   fish: { src: './assets/sounds/fish_bubble.mp3', volume: 0.85, maxMs: 0 },
-  bird: { src: './assets/sounds/bird_budgie.ogg', volume: 0.8, maxMs: 1800 },
+  bird: { src: './assets/sounds/bird_budgie.ogg', volume: 0.8, maxMs: 1600 },
+  mascot: { src: './assets/sounds/mascot_panda.ogg', volume: 0.85, maxMs: 1800 },
 };
 
-const BIRD_VOICES = {
-  budgie: { src: './assets/sounds/bird_budgie.ogg', volume: 0.82, maxMs: 1800 },
-  cockatiel: { src: './assets/sounds/bird_cockatiel.ogg', volume: 0.82, maxMs: 1800 },
-  lovebird: { src: './assets/sounds/bird_lovebird.ogg', volume: 0.8, maxMs: 1800 },
-  ringneck: { src: './assets/sounds/bird_ringneck.mp3', volume: 0.82, maxMs: 1800 },
-  sparrow: { src: './assets/sounds/bird_sparrow.mp3', volume: 0.82, maxMs: 1800 },
+const BREED_VOICES = {
+  // Cats (realistic domestic meow with subtle breed pitch)
+  mochi: { src: './assets/meow_domestic.ogg', volume: 0.85, maxMs: 0, rate: 1.0 },
+  tabby: { src: './assets/meow_domestic.ogg', volume: 0.85, maxMs: 0, rate: 0.94 },
+  british: { src: './assets/meow_domestic.ogg', volume: 0.85, maxMs: 0, rate: 0.88 },
+  tuxedo: { src: './assets/meow_domestic.ogg', volume: 0.85, maxMs: 0, rate: 1.06 },
+  indian: { src: './assets/meow_domestic.ogg', volume: 0.85, maxMs: 0, rate: 1.12 },
+
+  // Dogs (5 unique clean barks/howls/pants)
+  golden: { src: './assets/sounds/dog_golden.m4a', volume: 0.82, maxMs: 0 },
+  corgi: { src: './assets/sounds/dog_corgi.m4a', volume: 0.8, maxMs: 0 },
+  husky: { src: './assets/sounds/dog_husky.m4a', volume: 0.82, maxMs: 0 },
+  pug: { src: './assets/sounds/dog_pug.m4a', volume: 0.82, maxMs: 0 },
+  indian_dog: { src: './assets/sounds/dog_indian.m4a', volume: 0.8, maxMs: 0 },
+
+  // Fish (bubbles + jump splash with subtle size pitch)
+  goldfish: { src: './assets/sounds/fish_bubble.mp3', volume: 0.85, maxMs: 0, rate: 1.0 },
+  clownfish: { src: './assets/sounds/fish_bubble.mp3', volume: 0.85, maxMs: 0, rate: 1.15 },
+  betta: { src: './assets/sounds/fish_bubble.mp3', volume: 0.85, maxMs: 0, rate: 0.92 },
+  koi: { src: './assets/sounds/fish_bubble.mp3', volume: 0.85, maxMs: 0, rate: 0.82 },
+  bluetang: { src: './assets/sounds/fish_bubble.mp3', volume: 0.85, maxMs: 0, rate: 1.08 },
+
+  // Birds (5 unique short clean bird calls)
+  budgie: { src: './assets/sounds/bird_budgie.ogg', volume: 0.82, maxMs: 1600 },
+  cockatiel: { src: './assets/sounds/bird_cockatiel.ogg', volume: 0.82, maxMs: 1600 },
+  lovebird: { src: './assets/sounds/bird_lovebird.m4a', volume: 0.82, maxMs: 0 },
+  ringneck: { src: './assets/sounds/bird_ringneck.m4a', volume: 0.82, maxMs: 0 },
+  sparrow: { src: './assets/sounds/bird_sparrow.m4a', volume: 0.82, maxMs: 0 },
+
+  // Mascots (5 unique real/clean voices)
+  panda: { src: './assets/sounds/mascot_panda.ogg', volume: 0.88, maxMs: 1800 },
+  dragon: { src: './assets/sounds/mascot_dragon.m4a', volume: 0.8, maxMs: 0 },
+  rabbit: { src: './assets/sounds/mascot_rabbit.m4a', volume: 0.88, maxMs: 0 },
+  fox: { src: './assets/sounds/mascot_fox.ogg', volume: 0.85, maxMs: 1700 },
+  penguin: { src: './assets/sounds/mascot_penguin.ogg', volume: 0.85, maxMs: 1700 },
 };
 
 function getAudioContext() {
@@ -31,11 +61,14 @@ export function setMuted(isMuted) {
   muted = Boolean(isMuted);
 }
 
-function playClip(src, volume = 0.8, maxDurationMs = 0) {
+function playClip(src, volume = 0.8, maxDurationMs = 0, playbackRate = 1.0) {
   if (muted) return;
   try {
     const audio = new Audio(src);
     audio.volume = volume;
+    if (playbackRate && playbackRate !== 1.0) {
+      audio.playbackRate = playbackRate;
+    }
     audio.play().catch(() => {});
 
     if (maxDurationMs > 0) {
@@ -62,13 +95,13 @@ export function playPetSound(category = 'cat', action = 'happy', breedId = '') {
     playClip('./assets/sounds/fish_splash.mp3', 0.8);
     return;
   }
-  if (category === 'bird' && BIRD_VOICES[breedId]) {
-    const b = BIRD_VOICES[breedId];
-    playClip(b.src, b.volume, b.maxMs);
+  if (breedId && BREED_VOICES[breedId]) {
+    const v = BREED_VOICES[breedId];
+    playClip(v.src, v.volume, v.maxMs || 0, v.rate || 1.0);
     return;
   }
   const cfg = CATEGORY_SOUNDS[category] || CATEGORY_SOUNDS.cat;
-  playClip(cfg.src, cfg.volume, cfg.maxMs);
+  playClip(cfg.src, cfg.volume, cfg.maxMs || 0, 1.0);
 }
 
 // Backwards-compatible alias

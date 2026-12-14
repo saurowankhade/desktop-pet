@@ -18,6 +18,8 @@ const closeBtn = document.getElementById('close-btn');
 const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
 const chips = Array.from(document.querySelectorAll('.chip'));
 
+const pickerSlot = new URLSearchParams(window.location.search).get('slot') || 'primary';
+
 const AUTO_SEQUENCE = [
   { state: 'idle', label: 'Idle', duration: 1600 },
   { state: 'walk', label: 'Moving', duration: 1800 },
@@ -78,7 +80,8 @@ function updatePreviewMeta() {
 
   const moveChip = chips.find((c) => c.dataset.mode === 'walk');
   if (moveChip) {
-    moveChip.textContent = pet.category === 'bird' ? 'Fly' : pet.category === 'fish' ? 'Swim' : 'Walk';
+    const isFlyer = pet.category === 'bird' || pet.id === 'dragon';
+    moveChip.textContent = isFlyer ? 'Fly' : pet.category === 'fish' ? 'Swim' : 'Walk';
   }
 
   if (!isReady) {
@@ -166,7 +169,7 @@ function applySelection() {
   if (!availableIds.has(selectedBreedId)) return;
   activeBreedId = selectedBreedId;
   const pet = getSelectedPet();
-  window.electronAPI?.selectBreed(selectedBreedId);
+  window.electronAPI?.selectBreed(selectedBreedId, pickerSlot);
   playPetSound(pet.category, 'happy', pet.id);
   document.querySelectorAll('.breed-card').forEach((card) => {
     const tag = card.querySelector('.breed-card-tag');
@@ -234,9 +237,10 @@ function renderPreview(timestamp) {
         frameIndex = 0;
       }
       const nextStep = AUTO_SEQUENCE[autoStepIdx];
-      currentState = nextStep.state === 'walk' && pet.category === 'bird' ? 'pounce' : nextStep.state;
-      previewBadge.textContent = `Preview: ${nextStep.state === 'walk' && pet.category === 'bird' ? 'Flying' : nextStep.label}`;
-    } else if (previewMode === 'walk' && pet.category === 'bird') {
+      const isFlyer = pet.category === 'bird' || pet.id === 'dragon';
+      currentState = nextStep.state === 'walk' && isFlyer ? 'pounce' : nextStep.state;
+      previewBadge.textContent = `Preview: ${nextStep.state === 'walk' && isFlyer ? 'Flying' : nextStep.label}`;
+    } else if (previewMode === 'walk' && (pet.category === 'bird' || pet.id === 'dragon')) {
       currentState = 'pounce';
     }
 
@@ -271,7 +275,7 @@ function renderPreview(timestamp) {
 async function init() {
   catalog = await getCatalog();
   const [current, avail] = await Promise.all([
-    window.electronAPI?.getSelectedBreed(),
+    window.electronAPI?.getSelectedBreed(pickerSlot),
     window.electronAPI?.getAvailablePets(),
   ]);
   availableIds = new Set(avail || []);
