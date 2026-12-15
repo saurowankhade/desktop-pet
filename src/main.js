@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, systemPreferences } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, systemPreferences, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const catalog = require('./shared/catalog.json');
@@ -142,8 +142,13 @@ function createPetSlot(slotName, breedId) {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
   });
+
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
 
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   if (ghostMode) {
@@ -296,8 +301,13 @@ function openPickerWindow(slot = 'primary') {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
   });
+
+  pickerWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  pickerWindow.webContents.on('will-navigate', (event) => event.preventDefault());
   pickerWindow.loadFile(path.join(__dirname, 'renderer', 'picker.html'), { query: { slot } });
   pickerWindow.on('closed', () => {
     pickerWindow = null;
@@ -442,6 +452,9 @@ function createTray() {
 
 app.whenReady().then(() => {
   app.setName('Desktop Pet');
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => {
+    callback(false);
+  });
   const settings = loadSettings();
   applyLoginItemSetting(settings.openAtLogin);
   createTray();
@@ -469,8 +482,10 @@ app.on('will-quit', () => {
   }
 });
 
-// IPC Handlers (slot-aware)
-ipcMain.on('move-window', (_event, { dx, dy, slot = 'primary' }) => {
+// IPC Handlers (slot-aware, strictly validated)
+ipcMain.on('move-window', (_event, payload = {}) => {
+  const { dx, dy, slot = 'primary' } = payload || {};
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
   const s = petSlots[slot];
   if (!s?.win || s.win.isDestroyed()) return;
   s.roamState.x += dx;
@@ -478,14 +493,22 @@ ipcMain.on('move-window', (_event, { dx, dy, slot = 'primary' }) => {
   s.win.setPosition(Math.round(s.roamState.x), Math.round(s.roamState.y));
 });
 
-ipcMain.on('set-roam-flags', (_event, { slot = 'primary', pauseDurationMs, ...rest }) => {
+ipcMain.on('set-roam-flags', (_event, payload = {}) => {
+  const { slot = 'primary', pauseDurationMs, ...rest } = payload || {};
   const s = petSlots[slot];
   if (!s) return;
-  Object.assign(s.roamState, rest);
-  if (typeof pauseDurationMs === 'number') {
+  if (typeof rest.isDragging === 'boolean') s.roamState.isDragging = rest.isDragging;
+  if (typeof rest.pausedByUI === 'boolean') s.roamState.pausedByUI = rest.pausedByUI;
+  if (typeof rest.teaseMode === 'boolean') s.roamState.teaseMode = rest.teaseMode;
+  if (typeof rest.muted === 'boolean') s.roamState.muted = rest.muted;
+  if (typeof rest.catState === 'string' && rest.catState.length <= 24) s.roamState.catState = rest.catState;
+  if (typeof rest.quietNapUntil === 'number' && Number.isFinite(rest.quietNapUntil)) {
+    s.roamState.quietNapUntil = rest.quietNapUntil;
+  }
+  if (typeof pauseDurationMs === 'number' && Number.isFinite(pauseDurationMs) && pauseDurationMs >= 0) {
     s.roamState.targetX = null;
     s.roamState.targetY = null;
-    s.roamState.pauseUntil = Date.now() + pauseDurationMs;
+    s.roamState.pauseUntil = Date.now() + Math.min(pauseDurationMs, 3600000);
   }
 });
 
@@ -497,7 +520,9 @@ ipcMain.handle('get-window-position', (_event, slot = 'primary') => {
   return s.win.getPosition();
 });
 
-ipcMain.on('set-window-pos', (_event, { x, y, slot = 'primary' }) => {
+ipcMain.on('set-window-pos', (_event, payload = {}) => {
+  const { x, y, slot = 'primary' } = payload || {};
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   const s = petSlots[slot];
   if (!s?.win || s.win.isDestroyed()) return;
   s.win.setPosition(Math.round(x), Math.round(y));

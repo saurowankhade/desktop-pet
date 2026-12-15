@@ -74,6 +74,15 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }}
           name: Desktop Pet (${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }})
           make_latest: true
+          body: |
+            ### macOS Install / Update
+            - **Option 1 (No Terminal):** Download the `.dmg` below, drag **Desktop Pet.app** to **Applications**, try opening it once, then go to **System Settings → Privacy & Security → Open Anyway**.
+            - **Option 2 (One-step Terminal install, skips Gatekeeper):**
+              - If you downloaded the `.dmg` to Downloads: `bash scripts/install-mac.sh ~/Downloads/Desktop*.dmg`
+              - Or via GitHub CLI (works on private repos): `bash scripts/install-mac.sh`
+
+            ### Windows
+            Download the `.exe` installer below. If SmartScreen appears, click **More info → Run anyway**.
           files: |
             release-files/*.exe
             release-files/*.dmg

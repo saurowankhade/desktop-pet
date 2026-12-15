@@ -27,6 +27,7 @@
   "build": {
     "appId": "com.desktoppet.app",
     "productName": "Desktop Pet",
+    "afterPack": "build/afterPack.js",
     "directories": {
       "output": "dist"
     },
