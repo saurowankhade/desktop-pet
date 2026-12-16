@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setWindowPos: (x, y, slot = 'primary') => ipcRenderer.send('set-window-pos', { x, y, slot }),
   getCursorPos: () => ipcRenderer.invoke('get-cursor-pos'),
   setRoamFlags: (flags, slot = 'primary') => ipcRenderer.send('set-roam-flags', { ...flags, slot }),
+  setModalSize: (open, width = 360, height = 440, slot = 'primary') =>
+    ipcRenderer.send('set-modal-size', { open, width, height, slot }),
   onRoamUpdate: (callback) => ipcRenderer.on('roam-update', (_e, data) => callback(data)),
   triggerTimerAlert: (slot = 'primary') => ipcRenderer.send('timer-alert', slot),
   showContextMenu: (slot = 'primary') => ipcRenderer.send('show-context-menu', slot),

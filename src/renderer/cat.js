@@ -1,4 +1,4 @@
-import { playPetSound, playTimerAlert, setMuted } from './sound.js';
+import { playPetSound, playTimerAlert, playWakeUpSound, setMuted } from './sound.js';
 import { ANIMATION_STATES as STATES, getCatalog } from './breeds.js';
 
 const canvas = document.getElementById('cat-canvas');
@@ -20,6 +20,7 @@ const timerStartBtn = document.getElementById('timer-start');
 const timerCancelBtn = document.getElementById('timer-cancel');
 const timerCountdown = document.getElementById('timer-countdown');
 const pomodoroBtn = document.getElementById('pomodoro-btn');
+const timerChips = Array.from(document.querySelectorAll('.timer-chip'));
 
 const petSlot = new URLSearchParams(window.location.search).get('slot') || 'primary';
 const SIZE_PX = { small: 140, medium: 210, large: 270 };
@@ -217,14 +218,54 @@ window.addEventListener('mouseup', () => {
     resetIdleTimer();
   } else {
     window.electronAPI?.setRoamFlags({ isDragging: false }, petSlot);
-    // Happy click interaction!
     const meta = getCategoryMeta();
+    if (currentState === 'sleep') {
+      setState('happy', 1500);
+      spawnParticle('☀️');
+      playWakeUpSound(currentCategory, currentBreedId);
+      resetIdleTimer();
+      return;
+    }
+    // Happy click interaction!
     playPetSound(currentCategory, 'happy', currentBreedId);
     setState('happy', 1400);
     meta.clickParticles.forEach((p) => spawnParticle(p));
     resetIdleTimer();
   }
 });
+
+// Make modals draggable anywhere (ignoring interactive form controls)
+function makePopoverDraggable(el) {
+  let draggingModal = false;
+  let mx = 0;
+  let my = 0;
+
+  el.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest('button, input, select, label')) return;
+    draggingModal = true;
+    mx = e.screenX;
+    my = e.screenY;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!draggingModal) return;
+    const dx = e.screenX - mx;
+    const dy = e.screenY - my;
+    if (Math.abs(dx) > 0 || Math.abs(dy) > 0) {
+      window.electronAPI?.moveWindow(dx, dy, petSlot);
+      mx = e.screenX;
+      my = e.screenY;
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    draggingModal = false;
+  });
+}
+
+makePopoverDraggable(timerPopover);
+makePopoverDraggable(quietPopover);
 
 // Right-click context menu
 catContainer.addEventListener('contextmenu', (e) => {
@@ -257,11 +298,25 @@ function stopTimer() {
   timerInterval = null;
   timerCancelBtn.classList.add('hidden');
   timerCountdown.classList.add('hidden');
-  timerStartBtn.textContent = 'Start';
+  timerStartBtn.textContent = 'Set Reminder';
 }
+
+timerChips.forEach((chip) => {
+  chip.addEventListener('click', () => {
+    timerChips.forEach((c) => c.classList.toggle('active', c === chip));
+    timerMinutes.value = chip.dataset.mins;
+    timerSeconds.value = '0';
+  });
+});
+
+timerMinutes.addEventListener('input', () => {
+  const val = timerMinutes.value;
+  timerChips.forEach((c) => c.classList.toggle('active', c.dataset.mins === val && timerSeconds.value === '0'));
+});
 
 timerClose.addEventListener('click', () => {
   timerPopover.classList.add('hidden');
+  window.electronAPI?.setModalSize?.(false, 0, 0, petSlot);
   window.electronAPI?.setRoamFlags({ pausedByUI: false }, petSlot);
 });
 
@@ -276,6 +331,7 @@ function startPomodoro() {
   pomodoroPhase = 'focus';
   timerPopover.classList.add('hidden');
   quietPopover.classList.add('hidden');
+  window.electronAPI?.setModalSize?.(false, 0, 0, petSlot);
   startQuietNap(25, () => {
     if (pomodoroPhase !== 'focus') return;
     pomodoroPhase = 'break';
@@ -329,7 +385,20 @@ timerStartBtn.addEventListener('click', () => {
   timerCountdown.textContent = formatTime(remainingSeconds);
   timerCountdown.classList.remove('hidden');
   timerCancelBtn.classList.remove('hidden');
-  timerStartBtn.textContent = 'Restart';
+  timerStartBtn.textContent = 'Update';
+
+  // Close the modal immediately on accept and resume pet roaming
+  timerPopover.classList.add('hidden');
+  window.electronAPI?.setModalSize?.(false, 0, 0, petSlot);
+  window.electronAPI?.setRoamFlags({ pausedByUI: false }, petSlot);
+  const meta = getCategoryMeta();
+  const label = formatTime(remainingSeconds);
+  showSpeech(`${meta.alertPrefix} ⏰ Reminder set (${label})`);
+  setTimeout(() => {
+    if (speechText.textContent.includes('Reminder set')) {
+      speechBubble.classList.add('hidden');
+    }
+  }, 2400);
 
   timerInterval = setInterval(() => {
     remainingSeconds -= 1;
@@ -367,7 +436,16 @@ function endQuietNap(skipWakeState = false) {
   quietStartBtn.textContent = 'Sleep Quietly';
   window.electronAPI?.setRoamFlags({ quietNapUntil: 0, pausedByUI: false }, petSlot);
   if (!skipWakeState && currentState === 'sleep') {
-    setState('idle');
+    setState('happy', 1600);
+    spawnParticle('☀️');
+    playWakeUpSound(currentCategory, currentBreedId);
+    const meta = getCategoryMeta();
+    showSpeech(`${meta.alertPrefix} ☀️ Awake & ready!`);
+    setTimeout(() => {
+      if (speechText.textContent.includes('Awake & ready')) {
+        speechBubble.classList.add('hidden');
+      }
+    }, 2400);
     resetIdleTimer();
   }
 }
@@ -379,6 +457,7 @@ function startQuietNap(minutes, onComplete = null) {
   quietRemainingSec = secs;
   catContainer.classList.add('quiet-locked');
   quietPopover.classList.add('hidden');
+  window.electronAPI?.setModalSize?.(false, 0, 0, petSlot);
   quietWakeBtn.classList.remove('hidden');
   quietCountdown.classList.remove('hidden');
   quietCountdown.textContent = formatTime(quietRemainingSec);
@@ -415,6 +494,7 @@ quietMinutes.addEventListener('input', () => {
 
 quietClose.addEventListener('click', () => {
   quietPopover.classList.add('hidden');
+  window.electronAPI?.setModalSize?.(false, 0, 0, petSlot);
   window.electronAPI?.setRoamFlags({ pausedByUI: false }, petSlot);
 });
 
@@ -427,6 +507,7 @@ quietStartBtn.addEventListener('click', () => {
 quietWakeBtn.addEventListener('click', () => {
   pomodoroPhase = null;
   quietPopover.classList.add('hidden');
+  window.electronAPI?.setModalSize?.(false, 0, 0, petSlot);
   endQuietNap();
 });
 
@@ -434,6 +515,7 @@ quietWakeBtn.addEventListener('click', () => {
 window.electronAPI?.onOpenTimer(() => {
   quietPopover.classList.add('hidden');
   timerPopover.classList.remove('hidden');
+  window.electronAPI?.setModalSize?.(true, 368, 430, petSlot);
   window.electronAPI?.setRoamFlags({ pausedByUI: true }, petSlot);
   if (!quietNapActive) setState('idle');
 });
@@ -441,12 +523,14 @@ window.electronAPI?.onOpenTimer(() => {
 window.electronAPI?.onOpenQuiet(() => {
   timerPopover.classList.add('hidden');
   quietPopover.classList.remove('hidden');
+  window.electronAPI?.setModalSize?.(true, 348, 340, petSlot);
   window.electronAPI?.setRoamFlags({ pausedByUI: true }, petSlot);
 });
 
 window.electronAPI?.onWakeCat(() => {
   pomodoroPhase = null;
   quietPopover.classList.add('hidden');
+  window.electronAPI?.setModalSize?.(false, 0, 0, petSlot);
   endQuietNap();
 });
 
@@ -520,17 +604,25 @@ window.electronAPI?.onRoamUpdate(({ state, facingLeft: isLeft }) => {
 });
 
 let typingTimeout = null;
+let lastTypeParticle = 0;
 window.electronAPI?.onUserTyping(() => {
-  if (quietNapActive || currentState === 'sleep') return;
+  if (quietNapActive) return;
   if (isDragging || currentState === 'alert' || currentState === 'eat') return;
   resetIdleTimer();
   if (currentState !== 'type') {
     setState('type');
   }
+  const now = Date.now();
+  if (now - lastTypeParticle > 1200) {
+    lastTypeParticle = now;
+    spawnParticle('⌨️');
+  }
   clearTimeout(typingTimeout);
   typingTimeout = setTimeout(() => {
-    if (currentState === 'type') setState('idle');
-  }, 900);
+    if (currentState === 'type') {
+      setState('idle');
+    }
+  }, 1100);
 });
 
 window.electronAPI?.onBreedChanged?.(async (breedId) => {

@@ -196,8 +196,14 @@ function removeSecondaryPet() {
   refreshTrayMenu();
 }
 
-function startTypingListener() {
-  if (!uIOhook) return;
+let typingListenerStarted = false;
+let accessibilityPollTimer = null;
+
+function attachAndStartUIOhook() {
+  if (!uIOhook || typingListenerStarted) return true;
+  if (process.platform === 'darwin' && !systemPreferences.isTrustedAccessibilityClient(false)) {
+    return false;
+  }
   try {
     let lastSent = 0;
     uIOhook.on('keydown', () => {
@@ -211,22 +217,50 @@ function startTypingListener() {
       }
     });
     uIOhook.start();
+    typingListenerStarted = true;
+    refreshTrayMenu();
+    return true;
   } catch {
-    // Accessibility permission may not be granted yet
+    return false;
+  }
+}
+
+function startTypingListener() {
+  if (!uIOhook) return;
+  if (attachAndStartUIOhook()) return;
+
+  if (process.platform === 'darwin' && !accessibilityPollTimer) {
+    accessibilityPollTimer = setInterval(() => {
+      if (attachAndStartUIOhook()) {
+        clearInterval(accessibilityPollTimer);
+        accessibilityPollTimer = null;
+      }
+    }, 2000);
   }
 }
 
 function startRoamLoop() {
   setInterval(() => {
-    const { width: screenW, height: screenH } = screen.getPrimaryDisplay().workAreaSize;
+    const workArea = screen.getPrimaryDisplay()?.workAreaSize;
+    const screenW = workArea?.width;
+    const screenH = workArea?.height;
+    if (!Number.isFinite(screenW) || !Number.isFinite(screenH) || screenW <= 0 || screenH <= 0) return;
+
     const settings = loadSettings();
-    const { winW, winH } = SIZE_PRESETS[settings.size];
+    const { winW, winH } = SIZE_PRESETS[settings.size] || SIZE_PRESETS.medium;
     const maxX = Math.max(0, screenW - winW);
     const maxY = Math.max(0, screenH - winH);
 
     for (const slotObj of Object.values(petSlots)) {
       if (!slotObj?.win || slotObj.win.isDestroyed()) continue;
       const rs = slotObj.roamState;
+      if (!Number.isFinite(rs.x) || !Number.isFinite(rs.y)) {
+        const [wx, wy] = slotObj.win.getPosition();
+        rs.x = Number.isFinite(wx) ? wx : Math.max(0, screenW - winW - 40);
+        rs.y = Number.isFinite(wy) ? wy : Math.max(0, screenH - winH - 20);
+        rs.targetX = null;
+        rs.targetY = null;
+      }
       if (rs.isDragging || rs.pausedByUI || Date.now() < rs.quietNapUntil) continue;
       const busyStates = ['happy', 'eat', 'alert', 'sleep', 'type', 'stretch', 'groom', 'roll', 'knead', 'jump', 'drag'];
       if (busyStates.includes(rs.catState)) continue;
@@ -237,12 +271,17 @@ function startRoamLoop() {
 
       if (rs.teaseMode) {
         const cursor = screen.getCursorScreenPoint();
+        if (!Number.isFinite(cursor?.x) || !Number.isFinite(cursor?.y)) continue;
         const tx = Math.min(maxX, Math.max(0, cursor.x - winW / 2));
         const ty = Math.min(maxY, Math.max(0, cursor.y - winH * 0.6));
         dx = tx - rs.x;
         dy = ty - rs.y;
         speed = Math.min(5.5, Math.hypot(dx, dy) * 0.08);
       } else {
+        if (!Number.isFinite(rs.targetX) || !Number.isFinite(rs.targetY)) {
+          rs.targetX = null;
+          rs.targetY = null;
+        }
         if (rs.targetX === null) {
           if (Date.now() < rs.pauseUntil) continue;
           const stepRange = 360;
@@ -254,8 +293,13 @@ function startRoamLoop() {
       }
 
       const dist = Math.hypot(dx, dy);
+      if (!Number.isFinite(dist)) {
+        rs.targetX = null;
+        rs.targetY = null;
+        continue;
+      }
       if (dist > 6) {
-        rs.x += (dx / dist) * speed;
+        rs.x = Math.min(maxX, Math.max(0, rs.x + (dx / dist) * speed));
         let wave = 0;
         if (rs.category === 'fish') wave = Math.sin(Date.now() * 0.005) * 0.55;
         else if (rs.category === 'bird') wave = Math.sin(Date.now() * 0.008) * 0.4;
@@ -269,7 +313,11 @@ function startRoamLoop() {
           rs.facingLeft = newFacingLeft;
           slotObj.win.webContents.send('roam-update', { state: moveState, facingLeft: newFacingLeft });
         }
-        slotObj.win.setPosition(Math.round(rs.x), Math.round(rs.y));
+        const nextX = Math.round(rs.x);
+        const nextY = Math.round(rs.y);
+        if (Number.isFinite(nextX) && Number.isFinite(nextY)) {
+          slotObj.win.setPosition(nextX, nextY);
+        }
       } else {
         rs.targetX = null;
         rs.targetY = null;
@@ -290,13 +338,13 @@ function openPickerWindow(slot = 'primary') {
     return;
   }
   pickerWindow = new BrowserWindow({
-    width: 640,
-    height: 500,
+    width: 680,
+    height: 540,
     resizable: false,
     frame: false,
     title: 'Desktop Pet',
     icon: APP_LOGO_PATH,
-    backgroundColor: '#faf6f0',
+    backgroundColor: '#F7F8FA',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -421,12 +469,17 @@ function refreshTrayMenu() {
         }
       },
     },
-    ...(process.platform === 'darwin' && !systemPreferences.isTrustedAccessibilityClient(false)
+    ...(process.platform === 'darwin'
       ? [
-          {
-            label: '⌨️ Enable Typing Reaction (macOS Accessibility)',
-            click: () => systemPreferences.isTrustedAccessibilityClient(true),
-          },
+          typingListenerStarted
+            ? { label: '⌨️ Typing Reaction: Active ✓', enabled: false }
+            : {
+                label: '⌨️ Enable Typing Reaction (macOS Accessibility)',
+                click: () => {
+                  systemPreferences.isTrustedAccessibilityClient(true);
+                  startTypingListener();
+                },
+              },
         ]
       : []),
     {
@@ -488,9 +541,16 @@ ipcMain.on('move-window', (_event, payload = {}) => {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
   const s = petSlots[slot];
   if (!s?.win || s.win.isDestroyed()) return;
-  s.roamState.x += dx;
-  s.roamState.y += dy;
-  s.win.setPosition(Math.round(s.roamState.x), Math.round(s.roamState.y));
+  const [wx, wy] = s.win.getPosition();
+  const nextX = Math.round((Number.isFinite(wx) ? wx : s.roamState.x) + dx);
+  const nextY = Math.round((Number.isFinite(wy) ? wy : s.roamState.y) + dy);
+  s.roamState.x = nextX;
+  s.roamState.y = nextY;
+  if (s.savedBounds) {
+    s.savedBounds.x += dx;
+    s.savedBounds.y += dy;
+  }
+  s.win.setPosition(nextX, nextY);
 });
 
 ipcMain.on('set-roam-flags', (_event, payload = {}) => {
@@ -525,7 +585,43 @@ ipcMain.on('set-window-pos', (_event, payload = {}) => {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   const s = petSlots[slot];
   if (!s?.win || s.win.isDestroyed()) return;
-  s.win.setPosition(Math.round(x), Math.round(y));
+  s.roamState.x = Math.round(x);
+  s.roamState.y = Math.round(y);
+  s.win.setPosition(s.roamState.x, s.roamState.y);
+});
+
+ipcMain.on('set-modal-size', (_event, payload = {}) => {
+  const { open, width = 360, height = 440, slot = 'primary' } = payload || {};
+  const s = petSlots[slot];
+  if (!s?.win || s.win.isDestroyed()) return;
+  const workArea = screen.getPrimaryDisplay()?.workAreaSize;
+  const screenW = workArea?.width || 1440;
+  const screenH = workArea?.height || 900;
+  const settings = loadSettings();
+  const base = SIZE_PRESETS[settings.size] || SIZE_PRESETS.medium;
+
+  if (open) {
+    if (!s.savedBounds) {
+      const [bx, by] = s.win.getPosition();
+      s.savedBounds = { x: bx, y: by };
+    }
+    const w = Math.min(Math.max(300, Math.round(width)), screenW - 20);
+    const h = Math.min(Math.max(280, Math.round(height)), screenH - 20);
+    const nx = Math.min(Math.max(10, s.savedBounds.x - Math.round((w - base.winW) / 2)), screenW - w - 10);
+    const ny = Math.min(Math.max(10, s.savedBounds.y - (h - base.winH)), screenH - h - 10);
+    s.win.setSize(w, h);
+    s.win.setPosition(nx, ny);
+  } else {
+    s.win.setSize(base.winW, base.winH);
+    if (s.savedBounds) {
+      const rx = Math.min(Math.max(0, s.savedBounds.x), Math.max(0, screenW - base.winW));
+      const ry = Math.min(Math.max(0, s.savedBounds.y), Math.max(0, screenH - base.winH));
+      s.roamState.x = rx;
+      s.roamState.y = ry;
+      s.win.setPosition(rx, ry);
+      s.savedBounds = null;
+    }
+  }
 });
 
 ipcMain.handle('get-cursor-pos', () => screen.getCursorScreenPoint());
@@ -694,12 +790,17 @@ ipcMain.on('show-context-menu', (event, slot = 'primary') => {
         refreshTrayMenu();
       },
     },
-    ...(process.platform === 'darwin' && !systemPreferences.isTrustedAccessibilityClient(false)
+    ...(process.platform === 'darwin'
       ? [
-          {
-            label: '⌨️ Enable Typing Reaction',
-            click: () => systemPreferences.isTrustedAccessibilityClient(true),
-          },
+          typingListenerStarted
+            ? { label: '⌨️ Typing Reaction: Active ✓', enabled: false }
+            : {
+                label: '⌨️ Enable Typing Reaction',
+                click: () => {
+                  systemPreferences.isTrustedAccessibilityClient(true);
+                  startTypingListener();
+                },
+              },
         ]
       : []),
     { type: 'separator' },

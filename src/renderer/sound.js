@@ -134,3 +134,31 @@ export function playTimerAlert(category = 'cat', breedId = '') {
     osc.stop(start + 0.46);
   });
 }
+
+export function playWakeUpSound(category = 'cat', breedId = '') {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext();
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25];
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.11;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.14, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.34);
+    });
+  } catch {
+    // ignore audio context error
+  }
+  setTimeout(() => playPetSound(category, 'happy', breedId), 220);
+}

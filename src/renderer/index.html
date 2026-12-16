@@ -18,8 +18,14 @@
     <!-- Floating Timer Popover -->
     <div id="timer-popover" class="hidden">
       <div class="timer-header">
-        <span>⏰ Reminder Timer</span>
-        <button id="timer-close">×</button>
+        <span>⏰ Set Reminder</span>
+        <button id="timer-close" title="Close">×</button>
+      </div>
+      <div class="timer-presets">
+        <button type="button" class="timer-chip" data-mins="1">1m</button>
+        <button type="button" class="timer-chip active" data-mins="5">5m</button>
+        <button type="button" class="timer-chip" data-mins="15">15m</button>
+        <button type="button" class="timer-chip" data-mins="25">25m</button>
       </div>
       <div class="timer-inputs">
         <label>
@@ -43,10 +49,10 @@
         <span>🔁 Repeat every time</span>
       </label>
       <div class="timer-actions">
-        <button id="timer-start">Start</button>
-        <button id="timer-cancel" class="secondary hidden">Cancel</button>
+        <button id="timer-start">Set Reminder</button>
+        <button id="timer-cancel" class="secondary hidden">Stop</button>
       </div>
-      <button id="pomodoro-btn" class="pomodoro-btn">🍅 Pomodoro (25m Focus → 5m Break)</button>
+      <button id="pomodoro-btn" class="pomodoro-btn">🍅 Pomodoro (25m → 5m)</button>
       <div id="timer-countdown" class="hidden">05:00</div>
     </div>
 
