@@ -3,6 +3,9 @@ import { ANIMATION_STATES as STATES, getCatalog } from './breeds.js';
 
 const canvas = document.getElementById('cat-canvas');
 const ctx = canvas.getContext('2d');
+const fireCanvas = document.getElementById('fire-canvas');
+const fireCtx = fireCanvas.getContext('2d');
+const appEl = document.getElementById('app');
 const catContainer = document.getElementById('cat-container');
 const particlesEl = document.getElementById('particles');
 
@@ -100,6 +103,142 @@ async function loadAtlas(breedId = currentBreedId) {
   }
 }
 
+let fireUntil = 0;
+let fireExpanded = false;
+const fireParticles = [];
+const fireSparks = [];
+
+function triggerFireBreath(durationMs = 1700) {
+  if (currentBreedId !== 'dragon' || quietNapActive) return;
+  fireUntil = performance.now() + durationMs;
+  if (!fireExpanded) {
+    fireExpanded = true;
+    appEl.classList.remove('fire-align-left', 'fire-align-right');
+    appEl.classList.add(facingLeft ? 'fire-align-right' : 'fire-align-left');
+    catContainer.classList.add('breathing-fire');
+    window.electronAPI?.setRoamFlags({ pausedByUI: true }, petSlot);
+    window.electronAPI?.setFireExpand?.(true, facingLeft, petSlot);
+  }
+  setState('pounce', durationMs);
+  playPetSound('mascot', 'fire', 'dragon');
+}
+
+function updateAndDrawFire(now) {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (fireCanvas.width !== w || fireCanvas.height !== h) {
+    fireCanvas.width = w;
+    fireCanvas.height = h;
+  }
+  fireCtx.clearRect(0, 0, w, h);
+
+  if (currentBreedId !== 'dragon') {
+    fireParticles.length = 0;
+    fireSparks.length = 0;
+    return;
+  }
+
+  const isFiring = now < fireUntil;
+  if (isFiring) {
+    const box = catContainer.getBoundingClientRect();
+    const dir = facingLeft ? -1 : 1;
+    const mouthX = box.left + box.width * (facingLeft ? 0.11 : 0.89);
+    const mouthY = box.top + box.height * 0.525;
+
+    // Dense billowing fire cone
+    for (let i = 0; i < 8; i++) {
+      const spread = (Math.random() - 0.5) * 2.8;
+      fireParticles.push({
+        x: mouthX + dir * (Math.random() * 6),
+        y: mouthY + (Math.random() - 0.5) * 8,
+        vx: dir * (5.8 + Math.random() * 4.5),
+        vy: spread,
+        r: 9 + Math.random() * 11,
+        life: 0,
+        maxLife: 20 + Math.random() * 12,
+      });
+    }
+    // Flying glowing embers
+    for (let i = 0; i < 4; i++) {
+      fireSparks.push({
+        x: mouthX + dir * 6,
+        y: mouthY + (Math.random() - 0.5) * 10,
+        vx: dir * (7.5 + Math.random() * 5.5),
+        vy: (Math.random() - 0.55) * 4.2,
+        r: 1.8 + Math.random() * 2.4,
+        life: 0,
+        maxLife: 18 + Math.random() * 14,
+      });
+    }
+  }
+
+  if (fireParticles.length === 0 && fireSparks.length === 0) {
+    if (fireExpanded && !isFiring) {
+      fireExpanded = false;
+      catContainer.classList.remove('breathing-fire');
+      appEl.classList.remove('fire-align-left', 'fire-align-right');
+      window.electronAPI?.setFireExpand?.(false, facingLeft, petSlot);
+      window.electronAPI?.setRoamFlags({ pausedByUI: false }, petSlot);
+    }
+    return;
+  }
+
+  fireCtx.save();
+  fireCtx.globalCompositeOperation = 'lighter';
+
+  for (let i = fireParticles.length - 1; i >= 0; i--) {
+    const p = fireParticles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy -= 0.05;
+    p.r *= 1.045;
+    p.life += 1;
+
+    const t = p.life / p.maxLife;
+    if (t >= 1) {
+      fireParticles.splice(i, 1);
+      continue;
+    }
+
+    const alpha = (1 - t) * 0.9;
+    const grad = fireCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+    if (t < 0.3) {
+      grad.addColorStop(0, `rgba(255, 255, 230, ${alpha})`);
+      grad.addColorStop(0.45, `rgba(253, 186, 116, ${alpha * 0.95})`);
+      grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    } else if (t < 0.65) {
+      grad.addColorStop(0, `rgba(251, 146, 60, ${alpha * 0.9})`);
+      grad.addColorStop(0.55, `rgba(239, 68, 68, ${alpha * 0.75})`);
+      grad.addColorStop(1, 'rgba(153, 27, 27, 0)');
+    } else {
+      grad.addColorStop(0, `rgba(239, 68, 68, ${alpha * 0.7})`);
+      grad.addColorStop(1, 'rgba(127, 29, 29, 0)');
+    }
+    fireCtx.fillStyle = grad;
+    fireCtx.beginPath();
+    fireCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    fireCtx.fill();
+  }
+
+  for (let i = fireSparks.length - 1; i >= 0; i--) {
+    const sp = fireSparks[i];
+    sp.x += sp.vx;
+    sp.y += sp.vy;
+    sp.life += 1;
+    const t = sp.life / sp.maxLife;
+    if (t >= 1) {
+      fireSparks.splice(i, 1);
+      continue;
+    }
+    fireCtx.fillStyle = `rgba(254, 240, 138, ${1 - t})`;
+    fireCtx.beginPath();
+    fireCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+    fireCtx.fill();
+  }
+
+  fireCtx.restore();
+}
+
 function renderLoop(timestamp) {
   if (!atlasData || !atlasImg) return;
   const def = STATES[currentState] || STATES.idle;
@@ -135,6 +274,7 @@ function renderLoop(timestamp) {
     );
     ctx.restore();
   }
+  updateAndDrawFire(timestamp);
 
   requestAnimationFrame(renderLoop);
 }
@@ -231,6 +371,13 @@ window.addEventListener('mouseup', () => {
     setState('happy', 1400);
     meta.clickParticles.forEach((p) => spawnParticle(p));
     resetIdleTimer();
+  }
+});
+
+// Double-click on dragon breathes fire!
+catContainer.addEventListener('dblclick', () => {
+  if (currentBreedId === 'dragon' && !quietNapActive) {
+    triggerFireBreath(1500);
   }
 });
 
@@ -411,6 +558,7 @@ timerStartBtn.addEventListener('click', () => {
       window.electronAPI?.setRoamFlags({ pausedByUI: false }, petSlot);
       window.electronAPI?.triggerTimerAlert(petSlot);
       setState('alert');
+      if (currentBreedId === 'dragon') triggerFireBreath(1600);
       showSpeech(`${meta.alertPrefix} ${msg}`);
       playTimerAlert(currentCategory, currentBreedId);
 
@@ -549,6 +697,8 @@ window.electronAPI?.onCatAction((action) => {
   if (action === 'sit') {
     window.electronAPI?.setRoamFlags({ pauseDurationMs: 120000 }, petSlot);
     setState('idle');
+  } else if (action === 'fire') {
+    triggerFireBreath(1600);
   } else if (action === 'eat') {
     setState('eat', 2400);
     spawnParticle(meta.feedParticle);

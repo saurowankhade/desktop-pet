@@ -25,6 +25,34 @@ body {
   padding-bottom: 6px;
 }
 
+#app.fire-align-left {
+  align-items: flex-start;
+  padding-left: 25px;
+}
+
+#app.fire-align-right {
+  align-items: flex-end;
+  padding-right: 25px;
+}
+
+#fire-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 14;
+}
+
+#cat-container.breathing-fire {
+  animation: dragon-roar 0.08s ease-in-out infinite alternate;
+}
+
+@keyframes dragon-roar {
+  0% { transform: translate(-2px, 1px) scale(1.03); }
+  100% { transform: translate(2px, -1px) scale(1.05); }
+}
+
 .hidden {
   display: none !important;
 }

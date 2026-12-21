@@ -624,6 +624,39 @@ ipcMain.on('set-modal-size', (_event, payload = {}) => {
   }
 });
 
+ipcMain.on('set-fire-expand', (_event, payload = {}) => {
+  const { active, facingLeft = false, slot = 'primary' } = payload || {};
+  const s = petSlots[slot];
+  if (!s?.win || s.win.isDestroyed()) return;
+  const workArea = screen.getPrimaryDisplay()?.workAreaSize;
+  const screenW = workArea?.width || 1440;
+  const settings = loadSettings();
+  const base = SIZE_PRESETS[settings.size] || SIZE_PRESETS.medium;
+  const extraW = 240;
+
+  if (active) {
+    if (!s.fireSavedBounds) {
+      const [bx, by] = s.win.getPosition();
+      s.fireSavedBounds = { x: bx, y: by };
+    }
+    const w = Math.min(base.winW + extraW, screenW - 10);
+    const nx = facingLeft
+      ? Math.max(0, s.fireSavedBounds.x - (w - base.winW))
+      : Math.min(s.fireSavedBounds.x, Math.max(0, screenW - w));
+    s.win.setSize(w, base.winH);
+    s.win.setPosition(nx, s.fireSavedBounds.y);
+  } else {
+    s.win.setSize(base.winW, base.winH);
+    if (s.fireSavedBounds) {
+      const rx = Math.min(Math.max(0, s.fireSavedBounds.x), Math.max(0, screenW - base.winW));
+      s.roamState.x = rx;
+      s.roamState.y = s.fireSavedBounds.y;
+      s.win.setPosition(rx, s.fireSavedBounds.y);
+      s.fireSavedBounds = null;
+    }
+  }
+});
+
 ipcMain.handle('get-cursor-pos', () => screen.getCursorScreenPoint());
 
 ipcMain.on('timer-alert', (_event, slot = 'primary') => {
@@ -731,6 +764,9 @@ ipcMain.on('show-context-menu', (event, slot = 'primary') => {
       },
     },
     { type: 'separator' },
+    ...(rs.breedId === 'dragon'
+      ? [{ label: '🔥 Breathe Fire', click: () => event.sender.send('cat-action', 'fire') }]
+      : []),
     ...catMeta.actions.map((act) => ({
       label: act.label,
       click: () => event.sender.send('cat-action', act.id),
